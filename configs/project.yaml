@@ -1,23 +1,43 @@
 project:
   name: "DSP Challenge"
   group_id: "TODO"
-  topic: "TODO"
-  interface_version: "0.1.0"
+  topic: "UAV IMU vibration suppression"
+  interface_version: "1.0.0"
 
 runtime:
-  language: "TODO"
-  entrypoint: "TODO"
-  command: "TODO"
+  language: "Python >= 3.10"
+  entrypoint: "src.algorithm.filter"
+  command: "python -m src.algorithm.filter --input <name>_input.npz"
   max_runtime_seconds: null
 
 data:
-  sampling_rate_hz: null
-  units: "TODO"
-  baseline_generator_command: "TODO"
-  advanced_generator_command: "TODO"
+  sampling_rate_hz: 2000
+  units: {t: s, gyro: rad/s, acc: m/s^2, motor_speed: rad/s}
+  baseline_repo: "https://github.com/tktran05/UAV-IMU-COMMON"
+  baseline_revision: "c47059396fa5ee0e4bf9a5efe253c481f34eb195"
+  baseline_version: "1.0.0"
+  baseline_generator_command: "python -m src.data_generator.generate --config configs/traj/line.yaml"
+
+filter:
+  method: rls
+  ridge: 0.1
+  cutoff_hz: 40.0
 
 evaluation:
-  command: "TODO"
-  primary_metric: "TODO"
-  higher_is_better: null
+  command: "python -m src.evaluator.evaluate --input <name>_input.npz --truth <name>_truth.npz --filtered <name>_filtered.npz"
+  primary_metric: "mean motion delta SNR (dB)"
+  higher_is_better: true
+  delay_limit_ms: 10.0
+  min_samples_per_second: 2000
+  tie_db: 0.5
+  development:
+    trajectories: [hover, line, circle]
+    seeds: [1, 2, 3]
+  holdout:
+    trajectories: [demo, csv_path]
+    seeds: [101, 102, 103]
+  grid:
+    cutoff_hz: [20.0, 40.0, 80.0, 120.0]
+    bandwidth_hz: [8.0, 16.0, 32.0]
+    ridge: [0.1, 1.0, 10.0]
 

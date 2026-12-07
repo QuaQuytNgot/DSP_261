@@ -1,8 +1,7 @@
-# Data generator
+# Shared data generator
 
-Place the baseline and advanced data-generator source code here.
-
-- `baseline/`: data following the common model defined in Phase 1.
-- `advanced/`: extensions designed by the team.
-
-Each generator must have a configuration, a reproducible seed, and run instructions.
+Baseline data comes from UAV-IMU-COMMON v1.0.0. Use the commit recorded in
+[project.yaml](../../configs/project.yaml) and the commands in the
+[usage guide](../../docs/usage.md) to generate it. Each case is reproduced
+from its trajectory YAML, referenced CSV files, and seed.
+[UAV-IMU-COMMON](https://github.com/tktran05/UAV-IMU-COMMON)

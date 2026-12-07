@@ -1,15 +1,16 @@
-# DSP Challenge — Team Repository Template
+# DSP Challenge — UAV IMU Vibration Suppression
 
-This repository stores all source code, data, documents, and evidence of the team’s work.
+This repository contains causal filters and an evaluator for the UAV-IMU-COMMON
+generator. The filter estimates the six clean IMU channels at 2 kHz using the
+measured IMU and synchronized rotor speeds.
 
 ## Getting started
 
-1. Rename the repository using your team/topic identifier.
-2. Fill in [GROUP_INFO.md](GROUP_INFO.md).
-3. Read [docs/interface.md](docs/interface.md) and complete your interface specification.
-4. Update [configs/project.yaml](configs/project.yaml).
-5. Put source code in src/, data in data/, reports in reports/, and slides in slides/.
-6. Keep the work log up to date in logs/.
+1. Follow [the usage guide](docs/usage.md) to generate a dataset, filter it, and score the result.
+2. Read [the interface](docs/interface.md) for the NPZ fields, units, and input/output contract.
+3. Review the [benchmark protocol and runtime defaults](configs/project.yaml).
+4. See the [benchmark report](reports/imu_benchmark.md) for the measured results.
+5. Fill in [GROUP_INFO.md](GROUP_INFO.md) and keep work logs under `logs/work/`.
 
 ## Repository structure
 
@@ -71,16 +72,20 @@ The repository should contain the generator and documentation for the challenge 
 
 ## Minimum run commands
 
-Fill in the team’s actual commands here:
+```bash
+python -m pip install -r requirements.txt
 
-```text
-# Install the environment
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python -m src.evaluator.benchmark \
+  --generator-root ../UAV-IMU-COMMON \
+  --data-dir data/baseline/generated --output artifacts/imu_benchmark.json
 
-# Generate baseline data
+python -m src.algorithm.filter --input data/baseline/generated/demo_s101_input.npz
 
-# Generate advanced data
-
-# Run the algorithm
-
-# Run the evaluator
+python -m src.evaluator.evaluate \
+  --input data/baseline/generated/demo_s101_input.npz \
+  --truth data/baseline/generated/demo_s101_truth.npz \
+  --filtered data/baseline/generated/demo_s101_filtered.npz
 ```
+
+The benchmark takes a local copy of [UAV-IMU-COMMON](https://github.com/tktran05/UAV-IMU-COMMON)
+at the revision in [the usage guide](docs/usage.md).

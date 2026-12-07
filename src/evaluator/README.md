@@ -1,12 +1,7 @@
 # Evaluator and validator
 
-Place metrics, evaluator, validator, and interface-checking scripts here.
-
-Document:
-
-- metric formulas;
-- units;
-- validity conditions;
-- error handling;
-- how to run the evaluator;
-- an example result.
+Use [evaluate.py](evaluate.py) to score one filtered recording and
+[benchmark.py](benchmark.py) to tune and compare the filter families.
+The [usage guide](../../docs/usage.md) defines the metrics and shows both
+commands. The [benchmark artifact](../../artifacts/imu_benchmark.json)
+records the scoring protocol, development and holdout results, and CPU measurements.

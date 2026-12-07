@@ -4,7 +4,7 @@ Teams may use AI during development, but they must verify the results and take r
 
 | Date | Tool/model | Purpose | Affected part | How the team verified it |
 |---|---|---|---|---|
-|  |  |  |  |  |
+| 2026-12-07 | Codex | Implemented and benchmarked causal IMU denoising against the pinned generator | Filter, evaluator, benchmark, tests, and usage documentation | Local regression and generator checks plus the recorded holdout benchmark |
 
 ## Team declaration
 

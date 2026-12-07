@@ -25,3 +25,6 @@ tmp/
 temp/
 *.tmp
 
+# Regenerable UAV-IMU-COMMON data
+/data/baseline/**/*.npz
+
