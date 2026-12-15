@@ -28,3 +28,6 @@ temp/
 # Regenerable UAV-IMU-COMMON data
 /data/baseline/**/*.npz
 
+# Local evaluation reference
+/for-other-teams.md
+

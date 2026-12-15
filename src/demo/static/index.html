@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="So sánh tín hiệu IMU đo được, ground truth và các bộ lọc của DSP 261.">
+  <title>So sánh bộ lọc IMU · DSP 261</title>
+  <link rel="stylesheet" href="/app.css">
+  <script defer src="/plotly.min.js"></script>
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="identity">
+        <span class="project">DSP 261</span>
+        <h1>So sánh bộ lọc IMU</h1>
+      </div>
+      <button id="reload" class="button secondary" type="button">Nạp lại cấu hình</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="controls" class="panel controls" aria-label="Thiết lập so sánh" hidden>
+      <div class="selectors">
+        <label>Bản ghi
+          <select id="case"></select>
+        </label>
+        <label>Bộ lọc A
+          <select id="primary"></select>
+        </label>
+        <label>Bộ lọc B
+          <select id="comparison"></select>
+        </label>
+      </div>
+      <div class="window-controls">
+        <fieldset>
+          <legend>Cảm biến</legend>
+          <div class="segmented">
+            <label><input type="radio" name="sensor" value="gyro"><span>Gyro</span></label>
+            <label><input type="radio" name="sensor" value="acc" checked><span>Gia tốc</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Trục</legend>
+          <div class="segmented axis">
+            <label><input type="radio" name="axis" value="x"><span>X</span></label>
+            <label><input type="radio" name="axis" value="y"><span>Y</span></label>
+            <label><input type="radio" name="axis" value="z" checked><span>Z</span></label>
+          </div>
+        </fieldset>
+        <label>Khoảng xem
+          <select id="segment"></select>
+        </label>
+        <form id="time-range">
+          <label>Từ (s)
+            <input id="start" type="number" min="0" step="any" required>
+          </label>
+          <label>Đến (s)
+            <input id="end" type="number" min="0" step="any" required>
+          </label>
+          <button class="button primary" type="submit">Áp dụng</button>
+        </form>
+      </div>
+    </section>
+
+    <p id="message" class="message" role="status" aria-live="polite">Đang đọc danh sách bản ghi…</p>
+
+    <section id="results" aria-label="Kết quả" hidden>
+      <div class="context">
+        <h2>Chỉ số theo khoảng xem</h2>
+        <p id="recording"></p>
+      </div>
+      <div id="metrics" class="metrics"></div>
+      <div class="charts">
+        <article class="panel chart-card">
+          <div class="chart-heading">
+            <div>
+              <h2>Miền thời gian</h2>
+              <p id="time-context"></p>
+            </div>
+            <button class="button secondary" id="time-png" type="button" disabled>Tải PNG</button>
+          </div>
+          <div id="time-chart" class="chart" aria-label="Biểu đồ IMU theo thời gian"></div>
+        </article>
+        <article class="panel chart-card">
+          <div class="chart-heading">
+            <div>
+              <h2>Phổ công suất</h2>
+              <p class="band-label"><span></span>Dải họa âm motor</p>
+            </div>
+            <div class="chart-actions">
+              <select id="spectrum" aria-label="Chế độ phổ">
+                <option value="residual">Sai số</option>
+                <option value="signal">Tín hiệu</option>
+              </select>
+              <button class="button secondary" id="frequency-png" type="button" disabled>Tải PNG</button>
+            </div>
+          </div>
+          <div id="frequency-chart" class="chart" aria-label="Phổ Welch theo tần số"></div>
+        </article>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

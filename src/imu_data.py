@@ -63,6 +63,11 @@ def _metadata(data):
     return meta
 
 
+def read_input_metadata(path):
+    with np.load(path, allow_pickle=False) as data:
+        return _metadata(data)
+
+
 def read_input(path):
     with np.load(path, allow_pickle=False) as data:
         meta = _metadata(data)
@@ -83,6 +88,20 @@ def read_input(path):
 def _check_timestamps(data, t):
     if not np.array_equal(_real_array(data, "t", t.shape), t):
         raise ValueError("The timestamps must match the input file")
+
+
+def read_scoring_truth(path, measured):
+    """Read the truth fields used by the shared scorer."""
+    with np.load(path, allow_pickle=False) as data:
+        timestamps = _real_array(data, "t", measured.t.shape)
+        if not np.allclose(timestamps, measured.t, rtol=0, atol=1e-10):
+            raise ValueError("The truth timestamps must match the input file")
+        meta = _metadata(data)
+        if not np.isclose(float(meta["fs"]), measured.fs, rtol=0, atol=1e-9):
+            raise ValueError("The input and truth sampling rates differ")
+        if meta["seed"] != measured.meta["seed"]:
+            raise ValueError("The input and truth seeds differ")
+        return _signals(data, "true", len(measured.t))
 
 
 def read_truth(path, measured):
@@ -109,6 +128,25 @@ def read_filtered(path, t):
     with np.load(path, allow_pickle=False) as data:
         _check_timestamps(data, t)
         return _signals(data, "filtered", len(t))
+
+
+def read_shared_output(path, t):
+    with np.load(path, allow_pickle=False) as data:
+        if "t" in data.files:
+            _check_timestamps(data, t)
+        return _signals(data, "filt", len(t)), _metadata(data)
+
+
+def save_shared_output(path, samples, metadata):
+    if samples.ndim != 2 or samples.shape[1] != len(AXES) or not np.isfinite(samples).all():
+        raise ValueError("Expected six finite filtered channels")
+    with atomic_output(path) as stream:
+        np.savez_compressed(
+            stream,
+            gyro_filt=samples[:, :3],
+            acc_filt=samples[:, 3:],
+            meta=json.dumps(metadata, ensure_ascii=False, allow_nan=False),
+        )
 
 
 @contextmanager

@@ -51,6 +51,9 @@ destination.
 
 ## Evaluation
 
+For inter-team M0–M3 scoring and COMMON ranking, follow the
+[shared evaluation guide](shared-evaluation.md).
+
 ```bash
 python -m src.evaluator.evaluate \
   --input data/baseline/generated/line_s5_input.npz \
@@ -88,3 +91,9 @@ development benchmark. The speed measurement times 2,000 successive calls with
 one sample per call after a warm-up. Among the candidates within 0.5 dB of the
 best qualifying development score, lower signal delay ranks first, followed by
 higher SNR improvement and processing speed.
+
+## Compare filter versions visually
+
+The [IMU demo](demo.md) displays time traces, Welch spectra, and error metrics
+for a selected recording and time interval. Use its YAML profiles to compare
+filter parameters or load saved results from a new implementation.

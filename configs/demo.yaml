@@ -1,0 +1,14 @@
+default_case: demo_s101
+default_profile: project
+comparison_profile: notch-40
+
+profiles:
+  project:
+    label: "Bộ lọc của nhóm"
+    project_default: true
+  notch-40:
+    label: "Notch động + LP 40 Hz"
+    filter: {method: notch, bandwidth_hz: 16, cutoff_hz: 40}
+  lowpass-40:
+    label: "Butterworth 40 Hz"
+    filter: {method: lowpass, cutoff_hz: 40}

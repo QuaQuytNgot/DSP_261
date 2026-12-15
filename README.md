@@ -10,7 +10,8 @@ measured IMU and synchronized rotor speeds.
 2. Read [the interface](docs/interface.md) for the NPZ fields, units, and input/output contract.
 3. Review the [benchmark protocol and runtime defaults](configs/project.yaml).
 4. See the [benchmark report](reports/imu_benchmark.md) for the measured results.
-5. Fill in [GROUP_INFO.md](GROUP_INFO.md) and keep work logs under `logs/work/`.
+5. Open the [IMU demo](docs/demo.md) to compare filter versions and export figures.
+6. Fill in [GROUP_INFO.md](GROUP_INFO.md) and keep work logs under `logs/work/`.
 
 ## Repository structure
 

@@ -41,3 +41,9 @@ evaluation:
     bandwidth_hz: [8.0, 16.0, 32.0]
     ridge: [0.1, 1.0, 10.0]
 
+shared_evaluation:
+  interface_version: "0.2.3"
+  command: "python -m src.evaluator.score --submission <folder> --data <folder>"
+  primary_metric: "mean COMMON gyro M1 after the M2 and M3 eligibility gates"
+  higher_is_better: false
+
