@@ -109,3 +109,17 @@ footer .wrap{display:block}footer a:last-child{display:block;margin-top:10px}
   .inset>label{display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between}
   .inset>label select{min-width:0}
 }
+.criteria article{background:white;border:1px solid var(--line);border-radius:15px;padding:22px}
+.criteria h3{font-size:16px;margin:0 0 6px;color:var(--blue)}
+.criteria p{margin-bottom:0}
+#rows button{color:var(--blue);text-align:left;padding:0;white-space:normal;max-width:320px;line-height:1.45}
+#rows button:hover{text-decoration:underline}
+td:first-child{min-width:180px;white-space:normal}
+#numbers>div{overflow-wrap:anywhere}
+#numbers strong{color:var(--blue)}
+@media(max-width:700px){
+  #numbers{grid-template-columns:1fr;gap:12px;font-size:14px}
+  #numbers>div{border-left:3px solid var(--line);padding-left:10px}
+  .tools label:has(#method){flex-basis:100%}
+  .criteria strong{font-size:22px}
+}

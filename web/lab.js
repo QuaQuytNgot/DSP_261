@@ -2,8 +2,8 @@
 const el = id => document.getElementById(id);
 const fmt = (n,k=3) => n == null ? "—" : n.toFixed(k).replace(".",",");
 const colors=["#b7652c","#132440","#008573","#2456ef"];
-const labels=["Đo (B0)","Thật","B1","FIR thích nghi"];
-const methods={B0:"B0",B1:"B1",rls100:"RLS",motion_fir:"FIR"};
+const labels=["Chưa lọc","Chuyển động thật","Lọc chuẩn","Lọc thích nghi"];
+const methods={B0:"Không lọc",B1:"Lọc chuẩn",rls100:"Lọc theo động cơ",motion_fir:"Lọc thích nghi"};
 const units=s=>s==="gyro"?"°/s":"m/s²";
 
 function context(id){
@@ -74,15 +74,15 @@ function plot(cursor){
     g.setLineDash([]);
   });
   const read=el("readout");
-  read.textContent=spectral?"Xanh lam · 0–80 Hz (M1)     /     Xanh lục · 100–900 Hz (M3). PSD cho biết công suất phân bố theo tần số.":"Từ giây "+fmt(start)+" đến "+fmt(start+1)+" · Rê chuột hoặc chạm để đọc từng mẫu.";
+  read.textContent=spectral?"Xanh lam · chuyển động 0–80 Hz. Xanh lục · rung 100–900 Hz. Đỉnh càng cao, tín hiệu càng mạnh ở tần số đó.":"Từ giây "+fmt(start)+" đến "+fmt(start+1)+" · Rê chuột hoặc chạm để đọc từng mẫu.";
   if(cursor!=null){
     const n=Math.max(0,Math.min(a[0].length-1,Math.round((cursor-x(0))/(x(1000)-x(0))*(spectral?1000:2000))));
     line(g,x(spectral?n:n/2),y(lo),x(spectral?n:n/2),y(hi),"#50627a");
     read.textContent=(spectral?n+" Hz":fmt(start+n/2000,4)+" s")+" · "+ids.map(i=>labels[i]+" "+fmt(a[i][n])).join("  /  ");
   }
   const row=scores["1C/ringdown/"+name][s],fir=row.motion_fir;
-  el("numbers").innerHTML=["M1 · "+u,"M2 · ms","M3 · dB"].map((title,i)=>"<div>"+title+"<strong>"+fmt(fir[i+3])+"</strong>"+compare+" · "+fmt(row[compare][i+3])+"</div>").join("");
-  el("explain").textContent="FIR thích nghi · "+(s==="acc"?"Gia tốc kế chỉ dùng để báo cáo.":fir[6]==="yes"?"Đạt điều kiện M2 và M3.":"Chưa đạt.")+" M1 "+(fir[3]<row[compare][3]?"thấp":"cao")+" hơn "+compare+".";
+  el("numbers").innerHTML=["Sai số chuyển động ("+u+")","Độ trễ (ms)","Rung còn lại (dB)"].map((title,i)=>"<div>"+title+"<strong>"+fmt(fir[i+3])+"</strong>"+methods[compare]+" · "+fmt(row[compare][i+3])+"</div>").join("");
+  el("explain").textContent=verdict(row,"motion_fir",s)+" Sai số chuyển động "+(fir[3]<row[compare][3]?"thấp":"cao")+" hơn khi "+methods[compare].toLowerCase()+".";
 }
 for(const id of ["flight","sensor","axis","compare"])el(id).onchange=()=>{
   if(id==="compare")active[el("compare").value==="B0"?0:2]=true;
@@ -112,7 +112,26 @@ function mix(){
 }
 el("speed").oninput=mix;el("tau").oninput=pulse;
 let csv=[];
-const pretty=k=>k.replaceAll("/"," · ").replaceAll("_"," ");
+const names={
+  COMMON:"Chuẩn chung",ringdown:"Rung tắt dần",resonance_drift:"Cộng hưởng thay đổi",
+  rpm_telemetry:"Lỗi tốc độ động cơ",demo:"Bay hỗn hợp",line:"Bay thẳng",circle:"Bay vòng",hover:"Bay treo",
+  t1_circle:"Bay vòng",t2_line_osc:"Bay thẳng dao động",t3_vertical_osc:"Dao động lên xuống",
+  t4_random:"Bay ngẫu nhiên (chỉnh tham số)",e1_lemniscate:"Bay hình số 8",
+  e2_spin_climb:"Xoay và leo cao",e3_random:"Bay ngẫu nhiên (kiểm thử)",e4_side_osc:"Dao động ngang",
+  motor_mismatch:"Sai lệch động cơ",adv_none_hover:"Bay treo cơ bản",adv_easy_hover:"Bay treo có nhiễu",
+  adv_medium_straight_roll:"Bay thẳng và nghiêng",adv_hard_aggressive_mix:"Bay hỗn hợp mạnh"
+};
+const pretty=k=>k.split("/").filter(part=>part!=="ADV-V01").map(part=>names[part]||part).join(" · ");
+const status=r=>r[6]==="yes"?"Đạt":r[6]==="no"?"Trượt":"Chỉ báo cáo";
+function verdict(data,method,s){
+  const r=data[method],limit=data.B1[5];
+  const delay=r[4]==null?"Chuyển động quá nhỏ để đo độ trễ.":
+    "Độ trễ "+fmt(r[4])+" ms "+(r[4]<=3?"nằm trong":"vượt")+" giới hạn 3 ms.";
+  const vibration=r[5]===limit?"bằng":r[5]<limit?"thấp hơn":"cao hơn";
+  const reason=methods[method]+" · "+status(r)+". ";
+  if(s==="acc")return reason+"Gia tốc kế không dùng để xét đạt. Rung còn lại "+fmt(r[5],2)+" dB, "+vibration+" mức chuẩn "+fmt(limit,2)+" dB.";
+  return reason+delay+" Rung còn lại "+fmt(r[5],2)+" dB, "+vibration+" mức chuẩn "+fmt(limit,2)+" dB.";
+}
 function results(){
   const split=el("split").value,method=el("method").value,s=el("measure").value;
   const keys=Object.keys(scores).filter(k=>split==="all"||scores[k].split===split);
@@ -120,22 +139,26 @@ function results(){
   el("case").replaceChildren(...keys.map(k=>new Option(pretty(k),k)));
   if(keys.includes(previous))el("case").value=previous;
   let pass=0,sum=0;
-  csv=[["dataset","split","method","sensor","M0_x","M0_y","M0_z","M1","M2_ms","M3_dB","B1_M3_dB","eligible"]];
+  const unit=units(s);
+  csv=[["Ca bay","Tập dữ liệu","Phương pháp","Cảm biến",...["X","Y","Z"].map(axis=>"Độ lệch "+axis+" ("+unit+")"),"Sai số chuyển động ("+unit+")","Độ trễ (ms)","Rung còn lại (dB)","Mức chuẩn (dB)","Đánh giá"]];
   el("rows").innerHTML=keys.map(k=>{
     const data=scores[k][s],r=data[method],ok=r[6]==="yes";
     sum+=r[3];if(ok)pass++;
-    csv.push([k,scores[k].split,method,s,...r.slice(0,6),data.B1[5],r[6]]);
-    const cells=[pretty(k),r.slice(0,3).map(x=>fmt(x,4)).join(" / "),fmt(r[3],4),fmt(r[4]),fmt(r[5],2),fmt(data.B1[5],2)];
-    return "<tr>"+cells.map(v=>"<td>"+v+"</td>").join("")+(s==="acc"?"<td>—</td>":ok?'<td class="good">Đạt</td>':'<td class="bad">Trượt</td>')+"</tr>";
+    const group={common:"Chuẩn chung",test:"Kiểm thử",tune:"Chỉnh tham số"}[scores[k].split];
+    csv.push([pretty(k),group,methods[method],s==="gyro"?"Con quay":"Gia tốc kế",...r.slice(0,6),data.B1[5],status(r)]);
+    const cells=[fmt(r[4]),fmt(r[5],2),fmt(data.B1[5],2),fmt(r[3],4),r.slice(0,3).map(x=>fmt(x,4)).join(" / ")];
+    const cls=s==="acc"?"":ok?"good":"bad";
+    return '<tr><td><button data-case="'+k+'">'+pretty(k)+'</button></td><td class="'+cls+'">'+status(r)+'</td>'+cells.map(v=>"<td>"+v+"</td>").join("")+"</tr>";
   }).join("");
-  el("summary").textContent=(s==="gyro"?pass+"/"+keys.length+" ca đạt":"Không xếp hạng")+" · M1 trung bình "+fmt(sum/keys.length,4)+" "+units(s)+" · M0 và M1 cùng đơn vị.";
+  el("summary").textContent=(s==="gyro"?pass+"/"+keys.length+" ca đạt":"Gia tốc kế chỉ báo cáo")+" · Sai số chuyển động trung bình "+fmt(sum/keys.length,4)+" "+unit+". Độ lệch cũng tính bằng "+unit+".";
   trade();
 }
 function trade(){
   const s=el("measure").value, data=scores[el("case").value][s], quiet=data.B1[4]==null;
+  el("verdict").textContent=verdict(data,el("method").value,s);
   const values=Object.values(data),lo=Math.floor(Math.min(...values.map(r=>r[5]))/5)*5-5;
   const max=quiet?4:Math.max(4,Math.ceil(Math.max(...values.map(r=>r[4])))+1);
-  const {g,x,y}=axes("trade",lo,4,max,quiet?"":"ms","M3 (dB)",(ctx,X,Y)=>{
+  const {g,x,y}=axes("trade",lo,4,max,quiet?"":"ms","Rung còn lại (dB)",(ctx,X,Y)=>{
     if(s==="gyro"){
       ctx.fillStyle="#d8f3e9";ctx.fillRect(X(0),Y(data.B1[5]),X(quiet?max:3)-X(0),Y(lo)-Y(data.B1[5]));
     }
@@ -147,17 +170,27 @@ function trade(){
     const color=[colors[0],colors[2],colors[1],colors[3]][i];
     g.fillStyle=color;g.beginPath();g.arc(a,b,5,0,Math.PI*2);g.fill();
     let labelY=b-7;
-    while(points.some(([u,v])=>Math.abs(a-u)<48&&Math.abs(labelY-v)<15))labelY+=16;
-    points.push([a,labelY]);g.font="bold 13px Arial";g.fillText(methods[m],a+6,labelY);
+    while(points.some(([u,v])=>Math.abs(a-u)<110&&Math.abs(labelY-v)<15))labelY+=16;
+    points.push([a,labelY]);g.font="bold 13px Arial";const label=methods[m];
+    g.textAlign=a+g.measureText(label).width+8>x(max)?"right":"left";
+    g.fillText(label,a+(g.textAlign==="right"?-7:7),labelY);
   });
-  el("tradeNote").textContent=(quiet?"M2 không xác định, các phương pháp được đặt cách đều. ":"Trục ngang là độ trễ M2, trục dọc là M3. ")+(s==="gyro"?"Vùng xanh biểu thị điều kiện đạt.":"Gia tốc kế chỉ báo cáo.");
+  el("tradeNote").textContent=(quiet?"Độ trễ không xác định, các phương pháp được đặt cách đều. ":"Trục ngang là độ trễ, trục dọc là mức rung còn lại. ")+(s==="gyro"?"Vùng xanh biểu thị điều kiện đạt.":"Gia tốc kế chỉ báo cáo.");
 }
 for(const id of ["method","split","measure"])el(id).onchange=results;
 el("case").onchange=trade;
+el("rows").onclick=e=>{
+  const key=e.target.dataset.case;
+  if(!key)return;
+  el("case").value=key;
+  trade();
+  el("case").focus({preventScroll:true});
+  el("case").scrollIntoView({block:"center"});
+};
 el("download").onclick=()=>{
   const a=document.createElement("a");
-  a.href=URL.createObjectURL(new Blob([csv.map(r=>r.join(",")).join("\n")],{type:"text/csv"}));
-  a.download=["DSP-1C",el("split").value,el("measure").value,el("method").value].join("-")+".csv";
+  a.href=URL.createObjectURL(new Blob(["\uFEFF",csv.map(r=>r.join(",")).join("\n")],{type:"text/csv"}));
+  a.download=["DSP-1C",el("split").value,el("measure").value,methods[el("method").value]].join("-")+".csv";
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
 legend();plot();pulse();mix();results();
