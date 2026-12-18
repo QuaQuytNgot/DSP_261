@@ -7,12 +7,14 @@
 <title>Lọc rung IMU trên UAV · DSP Lab 1C</title>
 <link rel="stylesheet" href="web/style.css">
 <script defer src="web/data.js"></script>
+<script defer src="web/drone.js"></script>
 <script defer src="web/lab.js"></script>
 </head>
 <body>
 <header><div class="wrap bar">
 <a class="logo" href="#top"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#2258ed"/><path stroke="white" stroke-width="2.2" stroke-linejoin="round" fill="none" d="M4 18h6l3-8 5 17 5-20 3 11h6"/></svg>DSP Lab <small>1C</small></a>
 <nav><a href="#metrics">Cách đọc</a><a href="#lab">Thực nghiệm</a><a href="#data">Dữ liệu</a><a href="#filter">Thuật toán</a><a href="#results">Kết quả</a></nav>
+<a id="language" href="index-en.html" lang="en" hreflang="en">English</a>
 </div></header>
 <main id="top">
 <div class="sky"><div class="wrap hero"><div>
@@ -30,7 +32,7 @@
 <article><h3>Theo kịp chuyển động</h3><strong>Trễ tối đa 3 ms</strong><p>Một mili giây (ms) bằng một phần nghìn giây. Nếu máy bay gần như không xoay, không đủ chuyển động để đo độ trễ. Khi đó chỉ xét rung.</p></article>
 <article><h3>Giảm đủ rung</h3><strong>Rung ≤ mức chuẩn</strong><p>Chuẩn là kết quả của bộ lọc Butterworth trên chính ca bay đó. Mức rung tính bằng đề-xi-ben (dB). Số càng âm, rung còn lại càng ít.</p></article>
 </div>
-<div class="formula">Ví dụ trên ca bay vòng của 1C, bộ lọc mới trễ 2,05 ms và còn −22,67 dB rung. Độ trễ dưới 3 ms và −22,66 dB thấp hơn mức chuẩn −9,00 dB, nên ca này đạt.</div>
+<div class="formula">Ví dụ trên ca bay vòng của 1C, bộ lọc mới trễ 2,05 ms và còn −22,67 dB rung. Độ trễ dưới 3 ms và −22,67 dB thấp hơn mức chuẩn −9,00 dB, nên ca này đạt.</div>
 <h3>Đạt rồi, bộ lọc nào bám sát hơn?</h3>
 <p><b>Sai số chuyển động</b> cho biết tín hiệu sau lọc khác chuyển động thật bao nhiêu trong dải 0–80 Hz. Càng nhỏ càng tốt. <b>Độ lệch</b> là sai số trung bình có dấu của từng trục, càng gần 0 càng tốt. Hai số này giúp so sánh chất lượng, không quyết định đạt hay trượt.</p>
 <p>Chỉ các phương pháp đạt cả bốn ca chuẩn chung mới được xếp hạng theo sai số chuyển động trung bình của con quay. Dữ liệu các nhóm dùng để kiểm tra độ bền. Gia tốc kế chỉ được báo cáo số đo.</p>
@@ -94,6 +96,8 @@
 <div class="hint">↔ Kéo để xoay &nbsp; · &nbsp; Dây đậm hơn khi tỷ lệ tăng</div>
 </div>
 <div class="mixer">
+<div class="replay"><div><strong id="phase"></strong><span id="speed"></span></div>
+<canvas id="drone" role="img" aria-label="Drone 3D theo tư thế và vị trí mô phỏng"></canvas><small>Góc nghiêng <b id="roll"></b></small></div>
 <div class="eyebrow">TỶ LỆ ĐÓNG GÓP</div>
 <h3 id="dominant"></h3>
 <div id="branches"></div>
@@ -102,12 +106,12 @@
 </div>
 <div class="transport">
 <div class="player"><button id="play" class="btn" aria-label="Phát chậm đoạn bay">▶ Phát chậm</button>
-<input id="moment" aria-label="Thời điểm trong bản ghi bay hỗn hợp" type="range" min="500" max="4500" value="2100" step="1">
+<input id="moment" aria-label="Thời điểm trong bản ghi bay hỗn hợp" type="range" min="500" max="4500" value="500" step="1">
 <output for="moment" id="stamp"></output></div>
 <div class="presets"><small>Tới nhanh</small><button data-sample="900">Bay ổn định</button><button data-sample="2500">Đổi hướng</button><button data-sample="3300">Chậm lại</button></div>
 </div>
 </div>
-<p class="note">Đoạn bay hỗn hợp mô phỏng của 1C, từ 41,5 đến 43,5 giây. Mỗi lớp vẽ 250 mili giây gần nhất với cùng thang đo. Chấm tròn đánh dấu mẫu đang xét. Kéo thanh thời gian để thay số trong các công thức bên dưới.</p>
+<p class="note">Đoạn bay hỗn hợp mô phỏng của 1C, từ 41,5 đến 43,5 giây. Drone dùng vị trí, tư thế và tốc độ mô phỏng. Đổi hướng ở đây là thay đổi độ nghiêng của thân. Cánh quạt chỉ minh họa. Mỗi lớp vẽ 250 mili giây gần nhất với cùng thang đo. Chấm tròn đánh dấu mẫu đang xét. Kéo thanh thời gian để thay số trong các công thức bên dưới.</p>
 
 <h3 class="lessonTitle">Từ một mẫu đo đến kết quả</h3>
 <div class="lesson">

@@ -1,5 +1,31 @@
 "use strict";
 
+const english = document.documentElement.lang === "en";
+const tr = (vi, en) => english ? en : vi;
+const translatedLabels = new Map([
+  ["Đo gốc", "Raw measurement"],
+  ["Bộ lọc của nhóm", "Team filter"],
+  ["Notch động + LP 40 Hz", "Dynamic notch + LP 40 Hz"],
+]);
+
+function translateError(message) {
+  if (!message) return message;
+  return message
+    .replace(/Khoảng xem phải nằm trong bản ghi từ 0 đến (.+) giây/, "Window must be between 0 and $1 seconds")
+    .replace("Khoảng xem cần chứa ít nhất một mẫu", "Select at least one sample")
+    .replace("Cấu hình demo cần một mapping profiles trong YAML", "Demo YAML requires a profiles mapping")
+    .replace("Mỗi hồ sơ bộ lọc cần một khóa dạng văn bản", "Each filter profile needs a text key")
+    .replace(/Hồ sơ (.+) cần một label dạng văn bản/, "Profile $1 requires a text label")
+    .replace(/Hồ sơ (.+) cần một nguồn bộ lọc/, "Profile $1 requires a filter source")
+    .replace(/Hồ sơ (.+) dùng cấu hình dự án với project_default: true/, "Profile $1 requires project_default: true")
+    .replace("Bản ghi đã chọn không có trong thư mục dữ liệu", "Recording missing from the data directory")
+    .replace("Trục IMU không hợp lệ", "Invalid IMU axis")
+    .replace("Chế độ phổ không hợp lệ", "Invalid spectrum mode")
+    .replace(/Bộ lọc (.+) không có trong cấu hình/, "Filter $1 is missing from the configuration")
+    .replace(/(.+) chưa có kết quả cho (.+)/, "$1 has no results for $2")
+    .replace("Không tìm thấy tài nguyên này", "Resource not found");
+}
+
 const element = (id) => document.getElementById(id);
 const controls = {
   case: element("case"),
@@ -13,8 +39,8 @@ const controls = {
 const results = element("results");
 const message = element("message");
 const pngButtons = [element("time-png"), element("frequency-png")];
-const number = new Intl.NumberFormat("vi-VN", { maximumSignificantDigits: 4 });
-const duration = new Intl.NumberFormat("vi-VN", { maximumFractionDigits: 3 });
+const number = new Intl.NumberFormat(document.documentElement.lang, { maximumSignificantDigits: 4 });
+const duration = new Intl.NumberFormat(document.documentElement.lang, { maximumFractionDigits: 3 });
 const seriesStyle = {
   raw: { color: "#ad5329", width: 1.0 },
   truth: { color: "#087e69", width: 2.0, dash: "dot" },
@@ -41,7 +67,12 @@ function setBusy(busy) {
 async function fetchJSON(url, signal) {
   const response = await fetch(url, { signal, cache: "no-store" });
   const data = await response.json();
-  if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+  if (!response.ok) throw new Error((english ? translateError(data.error) : data.error) || `HTTP ${response.status}`);
+  if (english) {
+    for (const item of [...(data.profiles || []), ...(data.scores || []), ...(data.traces || [])]) {
+      item.label = translatedLabels.get(item.label) ?? item.label;
+    }
+  }
   return data;
 }
 
@@ -64,7 +95,7 @@ function profileOptions() {
     const available = profile.cases === null || profile.cases.includes(controls.case.value);
     return {
       id: profile.id,
-      label: available ? profile.label : `${profile.label} · Chưa có kết quả`,
+      label: available ? profile.label : `${profile.label} · ${tr("Chưa có kết quả", "No results")}`,
       disabled: !available,
     };
   });
@@ -74,7 +105,7 @@ function setComparison(preferred) {
   const options = profileOptions().map((option) => ({
     ...option, disabled: option.disabled || option.id === controls.primary.value,
   }));
-  fillSelect(controls.comparison, [{ id: "", label: "Chỉ xem A" }, ...options], preferred, "");
+  fillSelect(controls.comparison, [{ id: "", label: tr("Chỉ xem A", "A only") }, ...options], preferred, "");
 }
 
 function setProfiles(primary, comparison) {
@@ -82,7 +113,7 @@ function setProfiles(primary, comparison) {
   const firstAvailable = options.find((option) => !option.disabled);
   fillSelect(
     controls.primary,
-    [{ id: "", label: "Tín hiệu gốc" }, ...options],
+    [{ id: "", label: tr("Tín hiệu gốc", "Raw signal") }, ...options],
     primary,
     firstAvailable?.id,
   );
@@ -122,8 +153,8 @@ function renderMetrics(data) {
 
 function updatePresets(data) {
   presets = [
-    { id: "all", label: "Toàn bản ghi", start: 0, end: data.duration },
-    { id: "first", label: "Giây đầu", start: 0, end: Math.min(1, data.duration) },
+    { id: "all", label: tr("Toàn bản ghi", "Entire recording"), start: 0, end: data.duration },
+    { id: "first", label: tr("Giây đầu", "First second"), start: 0, end: Math.min(1, data.duration) },
     ...data.segments.map((segment, index) => ({
       ...segment, id: String(index), label: `${segment.name} · ${duration.format(segment.start)} s`,
     })),
@@ -132,7 +163,7 @@ function updatePresets(data) {
     Math.abs(preset.start - data.window.start) < 0.5 / data.fs
     && Math.abs(preset.end - data.window.end) < 0.5 / data.fs
   ));
-  fillSelect(controls.segment, [{ id: "", label: "Tùy chỉnh" }, ...presets], match?.id || "");
+  fillSelect(controls.segment, [{ id: "", label: tr("Tùy chỉnh", "Custom") }, ...presets], match?.id || "");
   controls.start.value = data.window.start;
   controls.end.value = data.window.end;
   controls.start.max = data.duration;
@@ -175,7 +206,7 @@ function chartLayout(data, domain) {
     plot_bgcolor: "#fff",
     margin: { t: 24, l: 64, r: 20, b: 75 },
     font: { family: "Inter, system-ui, sans-serif", size: 13, color: "#34445f" },
-    xaxis: { ...axes, title: { text: isTime ? "Thời gian (s)" : "Tần số (Hz)" } },
+    xaxis: { ...axes, title: { text: isTime ? tr("Thời gian (s)", "Time (s)") : tr("Tần số (Hz)", "Frequency (Hz)") } },
     yaxis: { ...axes, title: { text: isTime ? data.unit : `dB re (${data.unit})²/Hz` } },
     legend: { orientation: "h", x: 0, y: -0.23, font: { size: 12 } },
     shapes,
@@ -188,10 +219,10 @@ async function render(data) {
   view = data;
   results.hidden = false;
   element("recording").textContent = [
-    data.case, `${number.format(data.fs)} Hz`, `${number.format(data.window.samples)} mẫu`,
+    data.case, `${number.format(data.fs)} Hz`, `${number.format(data.window.samples)} ${tr("mẫu", "samples")}`,
     `${duration.format(data.duration)} s`, data.version && `v${data.version}`,
   ].filter(Boolean).join(" · ");
-  const quantity = data.axis.startsWith("gyro") ? "Gyro" : "Gia tốc";
+  const quantity = data.axis.startsWith("gyro") ? "Gyro" : tr("Gia tốc", "Acceleration");
   element("time-context").textContent = `${quantity} ${data.axis.at(-1).toUpperCase()} · ${duration.format(data.window.start)}–${duration.format(data.window.end)} s`;
   controls.spectrum.options[0].disabled = !data.truth;
   controls.spectrum.value = data.spectrum;
@@ -228,13 +259,13 @@ async function refreshView({ resetWindow = false, range } = {}) {
     params.set("end", window.end);
   }
   setBusy(true);
-  setMessage("Đang dựng đồ thị…");
+  setMessage(tr("Đang dựng đồ thị…", "Drawing charts…"));
   try {
     const data = await fetchJSON(`/api/view?${params}`, request.signal);
     if (request.signal.aborted) return;
     await render(data);
     if (!request.signal.aborted) {
-      setMessage(data.truth ? "" : "Bản ghi chỉ có dữ liệu đầu vào. Thêm file truth để tính RMSE và ΔSNR.");
+      setMessage(data.truth ? "" : tr("Bản ghi chỉ có dữ liệu đầu vào. Thêm file truth để tính RMSE và ΔSNR.", "Input only. Add the truth file to compute RMSE and ΔSNR."));
     }
   } catch (error) {
     if (!request.signal.aborted) setMessage(error.message, true);
@@ -246,7 +277,7 @@ async function refreshView({ resetWindow = false, range } = {}) {
 async function loadCatalog() {
   const reload = element("reload");
   reload.disabled = true;
-  setMessage("Đang đọc danh sách bản ghi…");
+  setMessage(tr("Đang đọc danh sách bản ghi…", "Loading recordings…"));
   try {
     const previous = catalog ? {
       case: controls.case.value, primary: controls.primary.value, comparison: controls.comparison.value,
@@ -255,7 +286,7 @@ async function loadCatalog() {
     if (!catalog.cases.length) {
       element("controls").hidden = true;
       results.hidden = true;
-      setMessage("Chưa có bản ghi IMU. Sinh dữ liệu baseline hoặc chạy demo với --data-dir trỏ đến thư mục có file *_input.npz.");
+      setMessage(tr("Chưa có bản ghi IMU. Sinh dữ liệu baseline hoặc chạy demo với --data-dir trỏ đến thư mục có file *_input.npz.", "No IMU recordings found. Generate the baseline or set --data-dir to a folder with *_input.npz files."));
       return;
     }
     fillSelect(
@@ -286,7 +317,7 @@ async function exportPNG(domain) {
       filename: `${caseName}_${view.axis}_${domain}_${view.window.start}-${view.window.end}s`,
     });
   } catch (error) {
-    setMessage(`Lỗi khi xuất PNG. ${error.message}`, true);
+    setMessage(`${tr("Lỗi khi xuất PNG.", "PNG export failed.")} ${error.message}`, true);
   }
 }
 

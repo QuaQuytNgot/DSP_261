@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Explore UAV vibration, adaptive FIR filtering and 29 IMU flight cases with Team 1C.">
+<title>UAV IMU vibration filtering · DSP Lab 1C</title>
+<link rel="stylesheet" href="web/style.css">
+<script defer src="web/data.js"></script>
+<script defer src="web/drone.js"></script>
+<script defer src="web/lab.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+<a class="logo" href="#top"><svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#2258ed"/><path stroke="white" stroke-width="2.2" stroke-linejoin="round" fill="none" d="M4 18h6l3-8 5 17 5-20 3 11h6"/></svg>DSP Lab <small>1C</small></a>
+<nav><a href="#metrics">Scoring</a><a href="#lab">Lab</a><a href="#data">Data</a><a href="#filter">Algorithm</a><a href="#results">Results</a></nav>
+<a id="language" href="index.html" lang="vi" hreflang="vi">Tiếng Việt</a>
+</div></header>
+<main id="top">
+<div class="sky"><div class="wrap hero"><div>
+<div class="eyebrow">DIGITAL SIGNAL PROCESSING &nbsp; / &nbsp; TEAM 1C</div>
+<h1>Filtering IMU vibration<br>on a <span>UAV</span></h1>
+<p>A drone’s inertial measurement unit (IMU) picks up both propeller vibration and the motion of the aircraft (UAV). How can we separate them while keeping up with every turn?</p>
+<div class="actions"><a class="btn" href="#metrics">Start here &nbsp; ↓</a><a href="#results">See results &nbsp; ↗</a></div>
+</div><img src="web/uav.svg" alt="Quadcopter with the IMU at its center of mass"></div></div>
+<div class="wrap">
+<section id="metrics">
+<div class="eyebrow">01 &nbsp; / &nbsp; READING THE RESULTS</div>
+<h2>What makes a filter pass?</h2>
+<p>Imagine a drone turning left. The gyroscope measures angular velocity and the accelerometer measures specific force along three axes. The filter needs to suppress propeller vibration and detect the turn in time. Each flight must meet <b>two gyroscope criteria</b>.</p>
+<div class="cols criteria">
+<article><h3>Track motion</h3><strong>Delay ≤ 3 ms</strong><p>One millisecond (ms) is a thousandth of a second. When the aircraft barely rotates, there is too little motion to measure delay. Only vibration counts in that case.</p></article>
+<article><h3>Suppress vibration</h3><strong>Vibration ≤ reference</strong><p>The reference is the Butterworth filter on the same flight. We measure residual vibration in decibels (dB). A more negative value means less vibration remains.</p></article>
+</div>
+<div class="formula">On Team 1C’s circular flight, the adaptive filter has a delay of 2.05 ms and residual vibration of −22.67 dB. The delay is below 3 ms and the vibration is below the −9.00 dB reference. The flight passes.</div>
+<h3>Which passing filter tracks motion best?</h3>
+<p><b>Motion error</b> measures how far the filtered signal is from true motion in the 0–80 Hz band. Lower is better. <b>Bias</b> is the signed mean error on each axis. Closer to zero is better. Both measures help compare filters without affecting the pass decision.</p>
+<p>Only methods that pass all four common flights are ranked by mean gyroscope motion error. Team datasets test robustness. Accelerometer results are descriptive only.</p>
+<details><summary>Four methods and the units on the charts</summary>
+<ul>
+<li><b>Unfiltered</b> keeps the original measurement. Residual vibration is 0 dB because no vibration has been removed.</li>
+<li><b>Reference</b> uses a second-order Butterworth low-pass filter at 100 Hz for the gyroscope and 50 Hz for the accelerometer.</li>
+<li><b>Motor-based</b> is Team 1C’s earlier method. Recursive least squares (RLS) estimates vibration from motor speed before a 100 Hz low-pass filter.</li>
+<li><b>Adaptive</b> is Team 1C’s latest method. A finite impulse response (FIR) filter adjusts smoothing independently on each axis.</li>
+</ul>
+<p>Hz means cycles per second. Gyroscope units are degrees per second (°/s) or radians per second (rad/s). Accelerometer units are meters per second squared (m/s²). X points forward, Y left and Z up.</p></details>
+<details><summary>Calculations under shared protocol 0.2.4</summary>
+<p>Bias is measured after trimming 0.5 seconds from each end. For motion error, the scorer applies a zero-phase fourth-order 80 Hz Butterworth filter to the full error record, trims both ends, removes each axis mean and computes the root mean square across the three axes.</p>
+<p>For delay, the scorer filters both truth and output at 80 Hz, searches for the best alignment between 0 and 20 ms and uses parabolic interpolation. It skips delay when filtered, trimmed and centered true motion falls below 0.5 °/s or 0.02 m/s².</p>
+<p>Residual vibration compares filtered and original power using Welch spectra summed across three axes. The band runs from 100 Hz to the lower of 1,000 Hz and 45% of the sampling rate. At 2,000 samples per second, the upper limit is 900 Hz.</p></details>
+</section>
+<section id="lab">
+<div class="eyebrow">02 &nbsp; / &nbsp; SIGNAL LAB</div>
+<h2>Before and after filtering</h2>
+<p>The dashed line is true simulated motion. Hide “Unfiltered” to see how closely the filters follow it.</p>
+<div class="panel">
+<div class="tools">
+<label>1C flight<select id="flight"><option value="demo">Mixed flight</option><option value="hover">Hover</option><option value="line">Straight flight</option><option value="circle">Circular flight</option></select></label>
+<label>Sensor<select id="sensor"><option value="gyro">Gyroscope</option><option value="acc">Accelerometer</option></select></label>
+<label>Axis<select id="axis"><option>X</option><option>Y</option><option>Z</option></select></label>
+<label>Compare with<select id="compare"><option value="B1">Reference</option><option value="B0">Unfiltered</option></select></label>
+<div class="toggle"><button id="time" aria-pressed="true">Time</button><button id="freq" aria-pressed="false">Frequency</button></div>
+</div>
+<div id="legend"></div>
+<canvas id="plot" height="310" role="img" aria-label="Measured signal, ground truth and filter outputs"></canvas>
+<div id="readout" aria-live="polite"></div>
+<div id="numbers"></div>
+<p id="explain"></p>
+</div>
+<p class="note">Python computed these plots from Team 1C’s Ringdown data. Each one-second window shows the fastest change in true motion. Power spectra use the entire recording. The scores below the chart combine all three axes.</p>
+</section>
+<section id="data">
+<div class="eyebrow">03 &nbsp; / &nbsp; DATA GENERATION</div>
+<h2>Where does vibration come from?</h2>
+<div class="cols"><div><h3>The shared baseline</h3>
+<p>UAV-IMU-COMMON 1.0.0 simulates a quadcopter with six degrees of freedom. The IMU at its center of mass takes 2,000 samples per second. A motor at 9,000 rpm produces a 150 Hz fundamental with harmonics at 300 and 450 Hz.</p>
+<div class="formula">Measurement = true motion + vibration + noise</div>
+<p>Vibration amplitude scales with the square of motor speed. The four baseline flights are hover, straight, circular and mixed.</p>
+</div><div class="panel inset"><h3>Team 1C’s challenge</h3>
+<p>Frame vibration at 110–130 Hz increases with motor load and surges mid-flight. Its root mean square (RMS) amplitude is 6% of the original vibration RMS.</p>
+<p>After each impulse, the sensor mount oscillates and settles. Its RMS is 1.8% of the original vibration RMS. The 68–86 Hz band overlaps the motion we want to preserve.</p>
+<label>Decay time (τ) <output id="tauLabel"></output><input id="tau" type="range" min="70" max="140" value="100" step="5"></label>
+<canvas id="pulse" height="115" role="img" aria-label="Damped 75 Hz oscillation"></canvas>
+<small>Half a second at 75 Hz. After one time constant τ, about 37% of the initial amplitude remains.</small></div></div>
+<details><summary>File format and dataset splits</summary><p>Each flight has an input NPZ file with timestamps, angular velocity (rad/s), acceleration (m/s²), four motor speeds (rad/s) and metadata. The sampling rate comes from meta.fs. The truth file contains clean signals, vibration and noise for evaluation. Team 1C leaves the first second unchanged for calibration.</p>
+<p>We used hover and line for tuning and reserved circle and demo for testing. The results come from simulation and still need validation on a real UAV.</p></details>
+</section>
+<section id="filter">
+<div class="eyebrow">04 &nbsp; / &nbsp; ALGORITHM</div>
+<h2>Three filters, one signal</h2>
+<p>A hovering drone benefits from strong smoothing. A sudden change of direction calls for a fast response. Our filter processes the same signal three ways and adjusts their weights independently on each axis.</p>
+<div class="studio">
+<div class="scene">
+<div class="sceneTop"><span>GYROSCOPE &nbsp; / &nbsp; X AXIS</span><button id="rotateReset">Reset view</button></div>
+<canvas id="model" tabindex="0" aria-label="Three filter layers. Drag or use the left and right arrow keys to rotate."></canvas>
+<div class="hint">↔ Drag to rotate &nbsp; · &nbsp; Thicker lines mean more weight</div>
+</div>
+<div class="mixer">
+<div class="replay"><div><strong id="phase"></strong><span id="speed"></span></div>
+<canvas id="drone" role="img" aria-label="3D drone using simulated position and attitude"></canvas><small>Roll <b id="roll"></b></small></div>
+<div class="eyebrow">BRANCH WEIGHTS</div>
+<h3 id="dominant"></h3>
+<div id="branches"></div>
+<div id="mix" aria-hidden="true"></div>
+<div class="answer">Filtered angular velocity<strong id="answer"></strong></div>
+</div>
+<div class="transport">
+<div class="player"><button id="play" class="btn" aria-label="Play flight in slow motion">▶ Slow play</button>
+<input id="moment" aria-label="Time in the mixed flight recording" type="range" min="500" max="4500" value="500" step="1">
+<output for="moment" id="stamp"></output></div>
+<div class="presets"><small>Jump to</small><button data-sample="900">Steady flight</button><button data-sample="2500">Turning</button><button data-sample="3300">Slowing down</button></div>
+</div>
+</div>
+<p class="note">Team 1C’s simulated mixed flight from 41.5 to 43.5 seconds. The drone follows the simulated position, attitude and speed. The turn here is a change in bank angle. Rotor motion is illustrative. Each layer shows the last 250 milliseconds at the same scale. Dots mark the current sample. Scrub through time to update the equations below.</p>
+
+<h3 class="lessonTitle">From one sample to the output</h3>
+<div class="lesson">
+<article>
+<div class="step">1</div><div><h3>Measure motion</h3>
+<p>Isolate the 2–18 Hz band to estimate motion. Let <i>E</i> be the weighted average of the squared band-pass signal. Recent samples carry more weight, with a time constant of 25 milliseconds.</p></div>
+<div class="math"><small>Current motion level</small>
+<div>√<i>E</i> = <b id="level"></b> rad/s</div><small>rad/s means radians per second.</small></div>
+</article>
+<article>
+<div class="step">2</div><div><h3>Convert motion into weights</h3>
+<p>Choose a threshold <i>T</i>. The gain <i>g</i> ranges from 0 to 1. When the motion level equals the threshold, the gain is 50%. Call the two gains <i>a</i> and <i>b</i>. The slow branch keeps 1 − <i>a</i>. Of the remaining share <i>a</i>, the fast branch takes a fraction <i>b</i> and the middle branch takes the rest.</p></div>
+<div class="math"><div><i>g</i>(<i>T</i>) = <span class="fraction"><i>E</i><i>E + T²</i></span></div>
+<small id="gains"></small></div>
+</article>
+<article>
+<div class="step">3</div><div><h3>Add the three contributions</h3>
+<p>Multiply each branch’s angular velocity by its weight and add the results. Before rounding, the weights always sum to 100%. A negative sign means rotation opposite to the positive axis direction.</p></div>
+<div class="math calculation"><small>Weight × angular velocity (rad/s)</small><div id="terms"></div><div id="total"></div></div>
+</article>
+</div>
+<details><summary>How does each branch compute its output?</summary>
+<p>Each branch is a finite impulse response (FIR) filter. Picture a sliding window over the samples. The slow branch looks back 200 ms and the others 150 ms. All three use only current and past samples.</p>
+<div class="math"><div><i>y[n]</i> = <span class="sigma"><small>N − 1</small>∑<small>k = 0</small></span> <i>h[k] · x[n − k]</i></div></div>
+<p><i>x[n]</i> is the current sample and <i>x[n − k]</i> is the sample from <i>k</i> steps ago. Multiply each sample by its coefficient <i>h[k]</i> and sum all <i>N</i> terms to obtain <i>y[n]</i>. At 2,000 samples per second, the slow branch uses 401 coefficients and the other two use 301 each. Each set sums to 1 to preserve constant inputs.</p></details>
+<details><summary>Mixing formula and thresholds</summary>
+<p>Let <i>a</i> be the gain at the lower threshold and <i>b</i> the gain at the higher threshold in step 2. The gyroscope thresholds are 0.002 and 0.35 rad/s. The accelerometer thresholds are 0.02 and 3.5 m/s².</p>
+<div class="rule"><b>Slow = 1 − a</b><b>Middle = a × (1 − b)</b><b>Fast = a × b</b></div>
+<p>At 0.35 rad/s, the middle and fast branches contribute almost equally. Removing the middle branch reduced the number of passing tuning flights from 10 to 6.</p></details>
+</section>
+<section id="results">
+<div class="eyebrow">05 &nbsp; / &nbsp; CROSS-TESTING</div>
+<h2>Results across 29 flights</h2>
+<p>We tried 136 configurations on 10 tuning flights. We maximized the number of passes, then minimized mean motion error. We kept the selected configuration fixed for 15 test flights and 4 common baseline flights.</p>
+<div class="stats"><div><strong>15/15</strong>test flights passed</div><div><strong>4/4</strong>common flights passed</div><div><strong>78.6%</strong>lower gyroscope motion error than our earlier filter on the 15 test flights</div></div>
+<p>All three filters passed all 15 test flights. Mean gyroscope motion error was <b>0.2375 °/s</b> for the adaptive filter, 1.1093 °/s for the motor-based filter and 1.1094 °/s for the reference.</p>
+<details><summary>Where did the 29 flights come from?</summary><p>UAV-IMU-COMMON 1.0.0 generated the four common baseline flights. Team 1C added frame vibration and ringdown to these recordings and used two for tuning and two for testing.</p>
+<p>Team 1A provided 16 flights with missing or delayed motor telemetry and drifting resonance. Each challenge had four tuning and four evaluation flights. All five flights from Team 1B were reserved for testing, including motor mismatch.</p></details>
+<p class="formula">The gyroscope must have at most 3 ms of measurable delay and no more residual vibration than the reference. <a href="#metrics">Scoring guide ↑</a></p>
+<div class="panel inset"><div class="tools"><label>Dataset<select id="split"><option value="test">Test · 15</option><option value="common">Common · 4</option><option value="tune">Tuning · 10</option><option value="all">All · 29</option></select></label><label>Method<select id="method"><option value="motion_fir">Adaptive</option><option value="rls100">Motor-based</option><option value="B1">Reference</option><option value="B0">Unfiltered</option></select></label><label>Sensor<select id="measure"><option value="gyro">Gyroscope</option><option value="acc">Accelerometer</option></select></label><button class="btn" id="download">Download CSV ↓</button></div>
+<p id="summary" aria-live="polite"></p><div class="scroll" tabindex="0"><table><thead><tr><th>Flight</th><th>Verdict</th><th>Delay (ms)</th><th>Residual vibration (dB)</th><th>Reference (dB)</th><th>Motion error</th><th>Bias (X / Y / Z)</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note">A dash means motion was below the delay threshold. A delay of 0 ms means the best match was at the search boundary. Select a flight below for an explanation.</p>
+<label>Compare delay and vibration by flight<select id="case"></select></label>
+<p class="formula" id="verdict" aria-live="polite"></p><canvas id="trade" height="265" role="img" aria-label="Delay and residual vibration for all four methods"></canvas><p id="tradeNote" class="note"></p></div>
+<h3>What could improve?</h3><p>On the common straight flight, motion error increased from 0.1144 with the earlier filter to 0.1456 °/s with the new filter. With accurate motor speed, the earlier filter cancels periodic vibration better. The new filter also preserves static bias. Possible improvements include hover calibration and using motor telemetry only when reliable.</p>
+<p>The most challenging test flight was <b>1B · Aggressive mixed flight</b> with a gyroscope motion error of 0.6663 °/s. Noise at 20–450 Hz overlaps the motion band and may explain part of this error. Isolating individual noise sources would help confirm the cause.</p>
+</section>
+</div></main><footer><div class="wrap">DSP Lab · Team 1C &nbsp; / &nbsp; Simulated data from <a href="https://github.com/tktran05/UAV-IMU-COMMON">UAV-IMU-COMMON 1.0.0</a><a href="#top">Back to top ↑</a></div></footer>
+</body></html>

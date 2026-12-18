@@ -1,5 +1,7 @@
 # DSP 261 · Nhóm 1C · Lọc rung IMU trên UAV
 
+[English](README-en.md) · [Web tiếng Anh](index-en.html)
+
 Nhóm mô phỏng rung khung UAV và dao động tắt dần, sau đó dùng ba bộ lọc FIR nhân quả để ước lượng chuyển động trên từng trục. Thuật toán mặc định `motion_fir` không cần tốc độ motor.
 
 - [Data Generator · Frame và Ringdown](src/data_generator/README.md)
@@ -13,7 +15,7 @@ Mở [index.html](index.html) trong trình duyệt để xem offline cùng thư 
 
 Trong **Settings → Pages → Build and deployment → Source**, chọn **GitHub Actions** một lần. [Workflow Pages](.github/workflows/pages.yml) chạy khi push vào `main`. Để chạy lại, vào **Actions → Deploy DSP Lab to GitHub Pages → Run workflow** và chọn `main`. Xem URL đã triển khai ở job `deploy`.
 
-Pages chỉ nhận `index.html`, CSS, JavaScript, dữ liệu hiển thị và hình UAV. Thay đổi Python không tự tái sinh `web/data.js`. Nếu repo công khai, mọi file commit vẫn đọc được trên GitHub, kể cả các file không triển khai lên Pages. Giữ riêng các bản ghi NPZ, ZIP trao đổi và thông tin xác thực.
+Pages chỉ nhận `index.html`, `index-en.html`, CSS, JavaScript, dữ liệu hiển thị và hình UAV. Thay đổi Python không tự tái sinh `web/data.js`. Nếu repo công khai, mọi file commit vẫn đọc được trên GitHub, kể cả các file không triển khai lên Pages. Giữ riêng các bản ghi NPZ, ZIP trao đổi và thông tin xác thực.
 
 ## Getting started
 

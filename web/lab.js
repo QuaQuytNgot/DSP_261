@@ -1,9 +1,11 @@
 "use strict";
+const english=document.documentElement.lang==="en";
+const tr=(vi,en)=>english?en:vi;
 const el = id => document.getElementById(id);
-const fmt = (n,k=3) => n == null ? "—" : n.toFixed(k).replace(".",",");
+const fmt = (n,k=3) => n == null ? "—" : n.toFixed(k).replace(".",english?".":",");
 const colors=["#b7652c","#132440","#008573","#2456ef"];
-const labels=["Chưa lọc","Chuyển động thật","Lọc chuẩn","Lọc thích nghi"];
-const methods={B0:"Không lọc",B1:"Lọc chuẩn",rls100:"Lọc theo động cơ",motion_fir:"Lọc thích nghi"};
+const labels=[tr("Chưa lọc","Unfiltered"),tr("Chuyển động thật","True motion"),tr("Lọc chuẩn","Reference"),tr("Lọc thích nghi","Adaptive")];
+const methods={B0:tr("Không lọc","Unfiltered"),B1:tr("Lọc chuẩn","Reference"),rls100:tr("Lọc theo động cơ","Motor-based"),motion_fir:tr("Lọc thích nghi","Adaptive")};
 const units=s=>s==="gyro"?"°/s":"m/s²";
 
 function context(id){
@@ -35,7 +37,7 @@ function axes(id,lo,hi,right,xUnit,yUnit,background){
     const v=right*i/count;
     line(g,x(v),y(lo),x(v),y(hi),"#e8eef6");
     g.textAlign=i===count?"right":"center";
-    g.fillText(Number(v.toFixed(2)).toLocaleString("vi-VN")+" "+xUnit,x(v),h-13);
+    g.fillText(Number(v.toFixed(2)).toLocaleString(english?"en-US":"vi-VN")+" "+xUnit,x(v),h-13);
   }
   g.textAlign="left";
   return {g,x,y};
@@ -74,15 +76,15 @@ function plot(cursor){
     g.setLineDash([]);
   });
   const read=el("readout");
-  read.textContent=spectral?"Xanh lam · chuyển động 0–80 Hz. Xanh lục · rung 100–900 Hz. Đỉnh càng cao, tín hiệu càng mạnh ở tần số đó.":"Từ giây "+fmt(start)+" đến "+fmt(start+1)+" · Rê chuột hoặc chạm để đọc từng mẫu.";
+  read.textContent=spectral?tr("Xanh lam · chuyển động 0–80 Hz. Xanh lục · rung 100–900 Hz. Đỉnh càng cao, tín hiệu càng mạnh ở tần số đó.","Blue · motion at 0–80 Hz. Green · vibration at 100–900 Hz. Higher peaks mean more power at that frequency."):tr("Từ giây ","From ")+fmt(start)+tr(" đến "," to ")+fmt(start+1)+tr(" · Rê chuột hoặc chạm để đọc từng mẫu."," s · Hover or tap to inspect a sample.");
   if(cursor!=null){
     const n=Math.max(0,Math.min(a[0].length-1,Math.round((cursor-x(0))/(x(1000)-x(0))*(spectral?1000:2000))));
     line(g,x(spectral?n:n/2),y(lo),x(spectral?n:n/2),y(hi),"#50627a");
     read.textContent=(spectral?n+" Hz":fmt(start+n/2000,4)+" s")+" · "+ids.map(i=>labels[i]+" "+fmt(a[i][n])).join("  /  ");
   }
   const row=scores["1C/ringdown/"+name][s],fir=row.motion_fir;
-  el("numbers").innerHTML=["Sai số chuyển động ("+u+")","Độ trễ (ms)","Rung còn lại (dB)"].map((title,i)=>"<div>"+title+"<strong>"+fmt(fir[i+3])+"</strong>"+methods[compare]+" · "+fmt(row[compare][i+3])+"</div>").join("");
-  el("explain").textContent=verdict(row,"motion_fir",s)+" Sai số chuyển động "+(fir[3]<row[compare][3]?"thấp":"cao")+" hơn khi "+methods[compare].toLowerCase()+".";
+  el("numbers").innerHTML=[tr("Sai số chuyển động (","Motion error (")+u+")",tr("Độ trễ (ms)","Delay (ms)"),tr("Rung còn lại (dB)","Residual vibration (dB)")].map((title,i)=>"<div>"+title+"<strong>"+fmt(fir[i+3])+"</strong>"+methods[compare]+" · "+fmt(row[compare][i+3])+"</div>").join("");
+  el("explain").textContent=verdict(row,"motion_fir",s)+tr(" Sai số chuyển động "," Motion error is ")+(fir[3]<row[compare][3]?tr("thấp","lower"):tr("cao","higher"))+tr(" hơn khi "," than with ")+methods[compare].toLowerCase()+".";
 }
 for(const id of ["flight","sensor","axis","compare"])el(id).onchange=()=>{
   if(id==="compare")active[el("compare").value==="B0"?0:2]=true;
@@ -105,9 +107,9 @@ function pulse(){
 // The trace holds outputs from the three Python FIR branches before mixing.
 const model=el("model"), moment=el("moment");
 const branches=[
-  ["Chậm","Làm mượt khi ít chuyển động","#60ceff","#09679b"],
-  ["Giữa","Cân bằng độ mượt và độ trễ","#54edbf","#007859"],
-  ["Nhanh","Bám sát cú đổi hướng","#ffbc76","#ad5005"]
+  [tr("Chậm","Slow"),tr("Làm mượt khi ít chuyển động","Smooths small movements"),"#60ceff","#09679b"],
+  [tr("Giữa","Middle"),tr("Cân bằng độ mượt và độ trễ","Balances smoothing and delay"),"#54edbf","#007859"],
+  [tr("Nhanh","Fast"),tr("Bám sát cú đổi hướng","Follows rapid turns"),"#ffbc76","#ad5005"]
 ];
 let yaw=.32, pitch=.38, drag=null;
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
@@ -161,7 +163,7 @@ function renderLayers(sample,weights){
   [input,out].forEach(([x,y],i)=>{
     dot([x,y],"#244879",18);dot([x,y],"#d7f3ff",6);
     g.fillStyle="#edf6ff";g.font="bold "+size+"px Arial";g.textAlign="center";
-    g.fillText(i?"Đầu ra":"Đầu vào",x,y+46);
+    g.fillText(i?tr("Đầu ra","Output"):tr("Đầu vào","Input"),x,y+46);
   });
 }
 
@@ -175,16 +177,17 @@ function mix(){
   const dominant=weights.indexOf(Math.max(...weights));
   el("stamp").textContent=fmt(41.25+n/2000,4)+" s";
   moment.setAttribute("aria-valuetext",el("stamp").textContent);
-  el("dominant").textContent="Nhánh "+branches[dominant][0].toLowerCase()+" chiếm ưu thế";
+  el("dominant").textContent=tr("Nhánh ","The ")+branches[dominant][0].toLowerCase()+tr(" chiếm ưu thế"," branch leads");
   el("branches").innerHTML=branches.map(([name,desc,,ink],i)=>
     '<div style="--inkBranch:'+ink+'"><b>'+name+'</b><b>'+fmt(weights[i]*100,1)+'%</b><small>'+desc+'</small></div>').join("");
   el("mix").innerHTML=weights.map((v,i)=>'<div style="background:'+branches[i][3]+';width:'+v*100+'%"></div>').join("");
   el("answer").textContent=fmt(sum,5)+" rad/s";
   el("level").textContent=fmt(Math.sqrt(energy),5);
-  el("gains").innerHTML="0,002 rad/s → a = "+fmt(100*a,2)+"%<br>0,35 rad/s → b = "+fmt(100*b,2)+"%";
+  el("gains").innerHTML=tr("0,002 rad/s → a = ","0.002 rad/s → a = ")+fmt(100*a,2)+tr("%<br>0,35 rad/s → b = ","%<br>0.35 rad/s → b = ")+fmt(100*b,2)+"%";
   el("terms").innerHTML=weights.map((v,i)=>'<div style="color:'+branches[i][3]+'">'+branches[i][0]+'<i>'+fmt(v*100,3)+'% × ('+fmt(values[i],5)+')</i></div>').join("");
   el("total").textContent="≈ "+el("answer").textContent;
   renderLayers(n,weights);
+  renderDrone(n);
 }
 function rotate(x,y){
   yaw=clamp(x,-.38,.38);pitch=clamp(y,.2,.42);mix();
@@ -206,15 +209,15 @@ el("rotateReset").onclick=()=>rotate(.32,.38);
 let frame=0;
 function pause(){
   cancelAnimationFrame(frame);frame=0;
-  el("play").textContent="▶ Phát chậm";
-  el("play").setAttribute("aria-label","Phát chậm đoạn bay");
+  el("play").textContent=tr("▶ Phát chậm","▶ Slow play");
+  el("play").setAttribute("aria-label",tr("Phát chậm đoạn bay","Play flight in slow motion"));
 }
 el("play").onclick=()=>{
   if(frame){pause();return}
   if(+moment.value===4500)moment.value=500;
   const start=performance.now(),first=+moment.value;
-  el("play").textContent="Ⅱ Tạm dừng";
-  el("play").setAttribute("aria-label","Tạm dừng");
+  el("play").textContent=tr("Ⅱ Tạm dừng","Ⅱ Pause");
+  el("play").setAttribute("aria-label",tr("Tạm dừng","Pause"));
   function tick(now){
     moment.value=first+Math.round((now-start)*.4);
     mix();
@@ -230,24 +233,24 @@ document.querySelectorAll("[data-sample]").forEach(btn=>{
 el("tau").oninput=pulse;
 let csv=[];
 const names={
-  COMMON:"Chuẩn chung",ringdown:"Rung tắt dần",resonance_drift:"Cộng hưởng thay đổi",
-  rpm_telemetry:"Lỗi tốc độ động cơ",demo:"Bay hỗn hợp",line:"Bay thẳng",circle:"Bay vòng",hover:"Bay treo",
-  t1_circle:"Bay vòng",t2_line_osc:"Bay thẳng dao động",t3_vertical_osc:"Dao động lên xuống",
-  t4_random:"Bay ngẫu nhiên (chỉnh tham số)",e1_lemniscate:"Bay hình số 8",
-  e2_spin_climb:"Xoay và leo cao",e3_random:"Bay ngẫu nhiên (kiểm thử)",e4_side_osc:"Dao động ngang",
-  motor_mismatch:"Sai lệch động cơ",adv_none_hover:"Bay treo cơ bản",adv_easy_hover:"Bay treo có nhiễu",
-  adv_medium_straight_roll:"Bay thẳng và nghiêng",adv_hard_aggressive_mix:"Bay hỗn hợp mạnh"
+  COMMON:tr("Chuẩn chung","Common"),ringdown:tr("Rung tắt dần","Ringdown"),resonance_drift:tr("Cộng hưởng thay đổi","Drifting resonance"),
+  rpm_telemetry:tr("Lỗi tốc độ động cơ","Motor telemetry fault"),demo:tr("Bay hỗn hợp","Mixed flight"),line:tr("Bay thẳng","Straight flight"),circle:tr("Bay vòng","Circular flight"),hover:tr("Bay treo","Hover"),
+  t1_circle:tr("Bay vòng","Circular flight"),t2_line_osc:tr("Bay thẳng dao động","Oscillating straight flight"),t3_vertical_osc:tr("Dao động lên xuống","Vertical oscillation"),
+  t4_random:tr("Bay ngẫu nhiên (chỉnh tham số)","Random flight (tuning)"),e1_lemniscate:tr("Bay hình số 8","Figure eight"),
+  e2_spin_climb:tr("Xoay và leo cao","Spinning climb"),e3_random:tr("Bay ngẫu nhiên (kiểm thử)","Random flight (test)"),e4_side_osc:tr("Dao động ngang","Lateral oscillation"),
+  motor_mismatch:tr("Sai lệch động cơ","Motor mismatch"),adv_none_hover:tr("Bay treo cơ bản","Basic hover"),adv_easy_hover:tr("Bay treo có nhiễu","Noisy hover"),
+  adv_medium_straight_roll:tr("Bay thẳng và nghiêng","Straight flight with roll"),adv_hard_aggressive_mix:tr("Bay hỗn hợp mạnh","Aggressive mixed flight")
 };
 const pretty=k=>k.split("/").filter(part=>part!=="ADV-V01").map(part=>names[part]||part).join(" · ");
-const status=r=>r[6]==="yes"?"Đạt":r[6]==="no"?"Trượt":"Chỉ báo cáo";
+const status=r=>r[6]==="yes"?tr("Đạt","Pass"):r[6]==="no"?tr("Trượt","Fail"):tr("Chỉ báo cáo","Report only");
 function verdict(data,method,s){
   const r=data[method],limit=data.B1[5];
-  const delay=r[4]==null?"Chuyển động quá nhỏ để đo độ trễ.":
-    "Độ trễ "+fmt(r[4])+" ms "+(r[4]<=3?"nằm trong":"vượt")+" giới hạn 3 ms.";
-  const vibration=r[5]===limit?"bằng":r[5]<limit?"thấp hơn":"cao hơn";
+  const delay=r[4]==null?tr("Chuyển động quá nhỏ để đo độ trễ.","Too little motion to measure delay."):
+    tr("Độ trễ ","Delay of ")+fmt(r[4])+" ms "+(r[4]<=3?tr("nằm trong","is within"):tr("vượt","exceeds"))+tr(" giới hạn 3 ms."," the 3 ms limit.");
+  const vibration=r[5]===limit?tr("bằng","equal to"):r[5]<limit?tr("thấp hơn","below"):tr("cao hơn","above");
   const reason=methods[method]+" · "+status(r)+". ";
-  if(s==="acc")return reason+"Gia tốc kế không dùng để xét đạt. Rung còn lại "+fmt(r[5],2)+" dB, "+vibration+" mức chuẩn "+fmt(limit,2)+" dB.";
-  return reason+delay+" Rung còn lại "+fmt(r[5],2)+" dB, "+vibration+" mức chuẩn "+fmt(limit,2)+" dB.";
+  if(s==="acc")return reason+tr("Gia tốc kế không dùng để xét đạt. Rung còn lại ","Accelerometer scores do not affect the verdict. Residual vibration is ")+fmt(r[5],2)+" dB, "+vibration+tr(" mức chuẩn "," the reference of ")+fmt(limit,2)+" dB.";
+  return reason+delay+tr(" Rung còn lại "," Residual vibration is ")+fmt(r[5],2)+" dB, "+vibration+tr(" mức chuẩn "," the reference of ")+fmt(limit,2)+" dB.";
 }
 function results(){
   const split=el("split").value,method=el("method").value,s=el("measure").value;
@@ -257,17 +260,17 @@ function results(){
   if(keys.includes(previous))el("case").value=previous;
   let pass=0,sum=0;
   const unit=units(s);
-  csv=[["Ca bay","Tập dữ liệu","Phương pháp","Cảm biến",...["X","Y","Z"].map(axis=>"Độ lệch "+axis+" ("+unit+")"),"Sai số chuyển động ("+unit+")","Độ trễ (ms)","Rung còn lại (dB)","Mức chuẩn (dB)","Đánh giá"]];
+  csv=[[tr("Ca bay","Flight"),tr("Tập dữ liệu","Dataset"),tr("Phương pháp","Method"),tr("Cảm biến","Sensor"),...["X","Y","Z"].map(axis=>tr("Độ lệch ","Bias ")+axis+" ("+unit+")"),tr("Sai số chuyển động (","Motion error (")+unit+")",tr("Độ trễ (ms)","Delay (ms)"),tr("Rung còn lại (dB)","Residual vibration (dB)"),tr("Mức chuẩn (dB)","Reference (dB)"),tr("Đánh giá","Verdict")]];
   el("rows").innerHTML=keys.map(k=>{
     const data=scores[k][s],r=data[method],ok=r[6]==="yes";
     sum+=r[3];if(ok)pass++;
-    const group={common:"Chuẩn chung",test:"Kiểm thử",tune:"Chỉnh tham số"}[scores[k].split];
-    csv.push([pretty(k),group,methods[method],s==="gyro"?"Con quay":"Gia tốc kế",...r.slice(0,6),data.B1[5],status(r)]);
+    const group={common:tr("Chuẩn chung","Common"),test:tr("Kiểm thử","Test"),tune:tr("Chỉnh tham số","Tuning")}[scores[k].split];
+    csv.push([pretty(k),group,methods[method],s==="gyro"?tr("Con quay","Gyroscope"):tr("Gia tốc kế","Accelerometer"),...r.slice(0,6),data.B1[5],status(r)]);
     const cells=[fmt(r[4]),fmt(r[5],2),fmt(data.B1[5],2),fmt(r[3],4),r.slice(0,3).map(x=>fmt(x,4)).join(" / ")];
     const cls=s==="acc"?"":ok?"good":"bad";
     return '<tr><td><button data-case="'+k+'">'+pretty(k)+'</button></td><td class="'+cls+'">'+status(r)+'</td>'+cells.map(v=>"<td>"+v+"</td>").join("")+"</tr>";
   }).join("");
-  el("summary").textContent=(s==="gyro"?pass+"/"+keys.length+" ca đạt":"Gia tốc kế chỉ báo cáo")+" · Sai số chuyển động trung bình "+fmt(sum/keys.length,4)+" "+unit+". Độ lệch cũng tính bằng "+unit+".";
+  el("summary").textContent=(s==="gyro"?pass+"/"+keys.length+tr(" ca đạt"," passed"):tr("Gia tốc kế chỉ báo cáo","Accelerometer results only"))+tr(" · Sai số chuyển động trung bình "," · Mean motion error ")+fmt(sum/keys.length,4)+" "+unit+tr(". Độ lệch cũng tính bằng ",". Bias is also in ")+unit+".";
   trade();
 }
 function trade(){
@@ -275,7 +278,7 @@ function trade(){
   el("verdict").textContent=verdict(data,el("method").value,s);
   const values=Object.values(data),lo=Math.floor(Math.min(...values.map(r=>r[5]))/5)*5-5;
   const max=quiet?4:Math.max(4,Math.ceil(Math.max(...values.map(r=>r[4])))+1);
-  const {g,x,y}=axes("trade",lo,4,max,quiet?"":"ms","Rung còn lại (dB)",(ctx,X,Y)=>{
+  const {g,x,y}=axes("trade",lo,4,max,quiet?"":"ms",tr("Rung còn lại (dB)","Residual vibration (dB)"),(ctx,X,Y)=>{
     if(s==="gyro"){
       ctx.fillStyle="#d8f3e9";ctx.fillRect(X(0),Y(data.B1[5]),X(quiet?max:3)-X(0),Y(lo)-Y(data.B1[5]));
     }
@@ -292,7 +295,7 @@ function trade(){
     g.textAlign=a+g.measureText(label).width+8>x(max)?"right":"left";
     g.fillText(label,a+(g.textAlign==="right"?-7:7),labelY);
   });
-  el("tradeNote").textContent=(quiet?"Độ trễ không xác định, các phương pháp được đặt cách đều. ":"Trục ngang là độ trễ, trục dọc là mức rung còn lại. ")+(s==="gyro"?"Vùng xanh biểu thị điều kiện đạt.":"Gia tốc kế chỉ báo cáo.");
+  el("tradeNote").textContent=(quiet?tr("Độ trễ không xác định, các phương pháp được đặt cách đều. ","Delay is undefined. Methods are evenly spaced. "):tr("Trục ngang là độ trễ, trục dọc là mức rung còn lại. ","Horizontal axis: delay. Vertical axis: residual vibration. "))+(s==="gyro"?tr("Vùng xanh biểu thị điều kiện đạt.","Green indicates passing values."):tr("Gia tốc kế chỉ báo cáo.","Accelerometer results only."));
 }
 for(const id of ["method","split","measure"])el(id).onchange=results;
 el("case").onchange=trade;
@@ -310,5 +313,25 @@ el("download").onclick=()=>{
   a.download=["DSP-1C",el("split").value,el("measure").value,methods[el("method").value]].join("-")+".csv";
   a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 };
-legend();plot();pulse();mix();results();
 window.addEventListener("resize",()=>{plot();pulse();mix();trade()});
+
+// Keep the current experiment when opening the other static language page.
+const controls=["flight","sensor","axis","compare","tau","moment","method","split","measure"];
+const state=new URLSearchParams(location.search);
+for(const key of controls){
+  const node=el(key),value=state.get(key);
+  if(value!==null && (node.type==="range" || [...node.options].some(o=>o.value===value)))node.value=value;
+}
+legend();plot();pulse();mix();results();
+if([...el("case").options].some(o=>o.value===state.get("case"))){
+  el("case").value=state.get("case");trade();
+}
+if(state.get("view")==="freq")el("freq").click();
+el("language").onclick=()=>{
+  const url=new URL(el("language").href);
+  for(const key of [...controls,"case"])url.searchParams.set(key,el(key).value);
+  url.searchParams.set("view",spectral?"freq":"time");
+  const current=[...document.querySelectorAll("section")].filter(s=>s.getBoundingClientRect().top<innerHeight*.42).pop();
+  url.hash=current?.id||"top";
+  el("language").href=url;
+};

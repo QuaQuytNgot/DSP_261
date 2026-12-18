@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Compare IMU measurements, ground truth and DSP 261 filters.">
+  <title>IMU filter comparison · DSP 261</title>
+  <link rel="stylesheet" href="/app.css">
+  <script defer src="/plotly.min.js"></script>
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="masthead-inner">
+      <div class="identity">
+        <span class="project">DSP 261</span>
+        <h1>IMU filter comparison</h1>
+      </div>
+      <a class="button secondary" href="/" lang="vi">Tiếng Việt</a>
+      <button id="reload" class="button secondary" type="button">Reload configuration</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="controls" class="panel controls" aria-label="Comparison settings" hidden>
+      <div class="selectors">
+        <label>Recording
+          <select id="case"></select>
+        </label>
+        <label>Filter A
+          <select id="primary"></select>
+        </label>
+        <label>Filter B
+          <select id="comparison"></select>
+        </label>
+      </div>
+      <div class="window-controls">
+        <fieldset>
+          <legend>Sensor</legend>
+          <div class="segmented">
+            <label><input type="radio" name="sensor" value="gyro"><span>Gyro</span></label>
+            <label><input type="radio" name="sensor" value="acc" checked><span>Acceleration</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Axis</legend>
+          <div class="segmented axis">
+            <label><input type="radio" name="axis" value="x"><span>X</span></label>
+            <label><input type="radio" name="axis" value="y"><span>Y</span></label>
+            <label><input type="radio" name="axis" value="z" checked><span>Z</span></label>
+          </div>
+        </fieldset>
+        <label>Window
+          <select id="segment"></select>
+        </label>
+        <form id="time-range">
+          <label>From (s)
+            <input id="start" type="number" min="0" step="any" required>
+          </label>
+          <label>To (s)
+            <input id="end" type="number" min="0" step="any" required>
+          </label>
+          <button class="button primary" type="submit">Apply</button>
+        </form>
+      </div>
+    </section>
+
+    <p id="message" class="message" role="status" aria-live="polite">Loading recordings…</p>
+
+    <section id="results" aria-label="Results" hidden>
+      <div class="context">
+        <h2>Window metrics</h2>
+        <p id="recording"></p>
+      </div>
+      <div id="metrics" class="metrics"></div>
+      <div class="charts">
+        <article class="panel chart-card">
+          <div class="chart-heading">
+            <div>
+              <h2>Time domain</h2>
+              <p id="time-context"></p>
+            </div>
+            <button class="button secondary" id="time-png" type="button" disabled>Download PNG</button>
+          </div>
+          <div id="time-chart" class="chart" aria-label="IMU time series"></div>
+        </article>
+        <article class="panel chart-card">
+          <div class="chart-heading">
+            <div>
+              <h2>Power spectrum</h2>
+              <p class="band-label"><span></span>Motor harmonic bands</p>
+            </div>
+            <div class="chart-actions">
+              <select id="spectrum" aria-label="Spectrum mode">
+                <option value="residual">Residual</option>
+                <option value="signal">Signal</option>
+              </select>
+              <button class="button secondary" id="frequency-png" type="button" disabled>Download PNG</button>
+            </div>
+          </div>
+          <div id="frequency-chart" class="chart" aria-label="Welch spectrum"></div>
+        </article>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
