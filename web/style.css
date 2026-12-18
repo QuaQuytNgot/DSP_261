@@ -1,0 +1,111 @@
+*{box-sizing:border-box}
+:root{--blue:#1e52e5;--ink:#102341;--line:#dce4ee;--soft:#eef4ff;scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;color:#445570;background:#f8fafc;font:16px/1.65 Arial,sans-serif}
+.wrap{width:min(1160px,92%);margin:auto}
+header{position:sticky;top:0;background:#fffffff7;z-index:5;border-bottom:1px solid var(--line)}
+.bar,nav,.logo,.actions,.toggle,#legend,footer .wrap{display:flex;align-items:center}
+.bar{justify-content:space-between;min-height:72px}
+.logo{font-size:23px;font-weight:800;letter-spacing:-1px;color:var(--ink);gap:10px}
+.logo small{color:var(--blue);font-size:14px;background:var(--soft);padding:0 7px;border-radius:6px;letter-spacing:0}
+nav{gap:32px;font-size:15px}
+a{color:var(--blue);text-decoration:none;font-weight:600}
+nav a{color:#415270}
+a:hover{text-decoration:underline;text-underline-offset:5px}
+.sky{background:radial-gradient(ellipse at 76% 58%,#d8e6ff75,transparent 52%),linear-gradient(105deg,#f6f9ff 36%,transparent 86%),linear-gradient(#c3d3ef63 1px,transparent 1px),linear-gradient(90deg,#c3d3ef63 1px,transparent 1px),#edf4ff;background-size:auto,auto,38px 38px,38px 38px,auto;border-bottom:1px solid var(--line)}
+.hero{display:grid;grid-template-columns:47% 53%;align-items:center;padding:57px 0}
+.hero img{width:100%}
+.eyebrow,b,span,output{color:var(--blue)}
+.eyebrow{font-size:12px;font-weight:bold;letter-spacing:1.7px}
+h1,h2,h3,strong,summary{color:var(--ink)}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(48px,5.8vw,81px);line-height:1.06;letter-spacing:-.055em;margin:18px 0}
+.hero p{max-width:490px;font-size:18px}
+.actions{gap:25px;margin-top:28px}
+.btn,button,select{font:600 15px Arial,sans-serif;border-radius:9px;cursor:pointer}
+button{border:0;background:transparent;color:var(--ink)}
+.btn{display:inline-block;background:var(--blue);padding:15px 21px;color:white;box-shadow:0 4px 12px #2258ed20}
+.btn:hover{background:#123fbc;text-decoration:none}
+section{padding:64px 0;border-bottom:1px solid var(--line)}
+h2{font-size:clamp(32px,3.4vw,47px);line-height:1.2;letter-spacing:-.045em;margin:11px 0 16px}
+h3{font-size:22px;line-height:1.35;letter-spacing:-.03em;margin:18px 0 9px}
+p{max-width:870px;margin:12px 0}
+.panel{background:white;border-radius:18px;box-shadow:0 7px 28px #152f6008;border:1px solid var(--line);padding:26px;margin-top:26px}
+.tools{display:flex;align-items:end;gap:16px;flex-wrap:wrap}
+label{display:block;font-size:14px;color:var(--ink);font-weight:600}
+.tools label{flex:auto}
+select{display:block;max-width:100%;width:100%;padding:11px 12px;margin-top:6px;color:var(--ink);border:1px solid #ccd8ea;background:white}
+.toggle{padding:4px;background:#edf2fa;border-radius:10px}
+.toggle button{padding:10px 14px}
+.toggle [aria-pressed=true]{background:white;box-shadow:0 1px 4px #17347522;color:var(--blue)}
+#legend{gap:18px;flex-wrap:wrap;margin:22px 0 10px}
+#legend label{cursor:pointer;display:flex;align-items:center;gap:5px}
+input[type=checkbox]{width:16px;height:16px}
+canvas{display:block;width:100%;height:310px}
+#readout,.note,small,#tradeNote{color:#526681;font-size:14px}
+#readout{min-height:26px;font-variant-numeric:tabular-nums}
+#numbers,.stats,.metrics,.flow,.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin:24px 0}
+#numbers{padding-top:20px;border-top:1px solid var(--line);margin-bottom:8px}
+strong{display:block;font-size:26px;letter-spacing:-.03em;line-height:1.4}
+#explain{font-size:14px;margin:0}
+.cols{grid-template-columns:1fr 1fr;gap:40px}
+.inset{margin-top:0}
+.inset>h3:first-child{margin-top:0}
+.formula{background:var(--soft);color:#173d98;padding:18px;border-left:3px solid var(--blue);border-radius:4px;font-weight:600}
+input[type=range]{display:block;width:100%;margin:18px 0;accent-color:var(--blue)}
+output{float:right}
+#pulse{height:115px}
+details{border-top:1px solid var(--line);padding-top:18px;margin-top:24px}
+summary{cursor:pointer;font-weight:600}
+.metrics{grid-template-columns:repeat(4,1fr)}
+.metrics div,.flow div{background:white;border:1px solid var(--line);padding:23px;border-radius:14px}
+.metrics b,.flow b{font:700 19px monospace}
+#mix{display:flex;height:14px;border-radius:8px;overflow:hidden}
+#weights{font-weight:bold;margin:12px 0;display:flex;gap:20px;flex-wrap:wrap}
+.stats{background:var(--ink);color:#deeaff;border-radius:16px;padding:28px}
+.stats strong{color:white;font-size:38px}
+.scroll{overflow:auto;max-height:510px;margin:15px 0}
+table{border-collapse:collapse;white-space:nowrap;width:100%;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:12px;border-bottom:1px solid var(--line)}
+tr>:first-child{text-align:left}
+th{background:#eff4fd;position:sticky;top:0;color:var(--ink)}
+tr:hover{background:#f4f8ff}
+.good{color:#087461;font-weight:bold}.bad{color:#b7351b}
+#trade{height:265px;margin-top:20px}
+footer{background:#112341;padding:28px 0;color:white;font-size:14px}
+footer a{color:#bfdbff}
+footer a:last-child{margin-left:auto}
+@media(max-width:920px){
+.bar{flex-direction:column;align-items:start;padding:10px 0 4px}
+nav{width:100%;overflow:auto;gap:22px;white-space:nowrap;padding:9px 0;font-size:14px}
+:root{scroll-padding-top:105px}
+.cols,.metrics{grid-template-columns:1fr 1fr;gap:14px}
+.flow{grid-template-columns:1fr}
+.hero p{font-size:16px}
+}
+@media(max-width:700px){
+.hero,.cols,.stats,.metrics{grid-template-columns:1fr}
+.hero{padding:32px 0 8px}
+.hero img{max-width:420px;margin:auto}
+.actions{gap:16px;font-size:14px}
+h1{font-size:50px}
+section{padding:40px 0}
+.panel{padding:15px}
+.tools,#legend{gap:10px}
+.tools label{min-width:calc(50% - 6px);flex:1}
+select,.toggle button,.btn{padding:12px 8px;font-size:14px}
+#numbers{gap:5px;font-size:12px}
+strong{font-size:18px}
+#weights{font-size:13px;gap:9px}
+.stats{gap:12px}
+.stats strong{font-size:29px}
+footer .wrap{display:block}footer a:last-child{display:block;margin-top:10px}
+}
+@media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}}
+@media(max-width:520px){
+  nav{gap:6px;justify-content:space-between;font-size:clamp(11px,3.12vw,14px)}
+  .tools label{min-width:calc(50% - 6px)}
+  .hero img{margin-top:14px}
+  #legend label{font-size:13px}
+  .inset>label{display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between}
+  .inset>label select{min-width:0}
+}

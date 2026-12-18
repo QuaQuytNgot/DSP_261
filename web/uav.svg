@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 405">
+<defs>
+ <linearGradient id="metal" x2="0.2" y2="1"><stop stop-color="#74869b"/><stop offset=".36" stop-color="#354964"/><stop offset="1" stop-color="#0c1d35"/></linearGradient>
+ <linearGradient id="motor"><stop stop-color="#071833"/><stop offset=".28" stop-color="#52657b"/><stop offset=".55" stop-color="#182a42"/><stop offset="1" stop-color="#020e20"/></linearGradient>
+ <linearGradient id="shell" x2="1" y2="1"><stop stop-color="#fff"/><stop offset=".65" stop-color="#d7e2ef"/><stop offset="1" stop-color="#879db9"/></linearGradient>
+ <linearGradient id="blue" x2=".3" y2="1"><stop stop-color="#6dbeff"/><stop offset="1" stop-color="#1048ed"/></linearGradient>
+ <radialGradient id="shadow"><stop stop-color="#355280" stop-opacity=".27"/><stop offset="1" stop-color="#355280" stop-opacity="0"/></radialGradient>
+ <g id="disc">
+ <ellipse cy="59" rx="106" ry="45" fill="url(#shadow)"/>
+ <ellipse rx="102" ry="48" fill="#548eff" fill-opacity=".045" stroke="#739de5" stroke-width=".8"/>
+ <ellipse rx="94" ry="44" fill="none" stroke="#8aaee9" stroke-dasharray="3 5"/>
+ <path d="M-99 -12A102 48 0 0 1 -12 -48 M98 13A102 48 0 0 1 12 48" stroke="#2961fa" stroke-width="2" fill="none"/>
+ </g>
+ <g id="engine">
+ <path fill="url(#motor)" d="M-22 7v25q22 16 44 0V7Z"/><ellipse rx="22" ry="11" cy="7" fill="url(#metal)"/>
+ <path d="M-22 22q22 16 44 0" stroke="#7991ab" fill="none"/>
+ <path d="M-22 16q22 16 44 0" stroke="#4589ff" fill="none" stroke-width="4"/>
+ <ellipse rx="17" ry="8" cy="6" fill="none" stroke="#08172b" stroke-width="4" stroke-dasharray="4 3"/>
+ </g>
+ <path id="blade" d="M-4 6Q13 -14 48 -12L91 -6Q104 -3 96 4Q83 14 50 15L18 8 5 12Z" fill="url(#metal)" stroke="#172942"/>
+ <g id="prop"><use href="#blade"/><use href="#blade" transform="rotate(180)"/><path d="M81 -7l-8 21 7 -2 8 -18ZM-81 7l8 -21 -7 2 -8 18Z" fill="#629aff"/></g>
+ <g id="cap"><ellipse rx="11" ry="6" fill="#0c192e"/><ellipse cy="-3" rx="9" ry="5" fill="#a9bcd2"/><ellipse cy="-4" rx="4" ry="2.5" fill="#143056"/></g>
+ <g id="arm"><path d="M0 0H225" stroke="#0a1931" stroke-width="28" stroke-linecap="round"/><path d="M0 -6H225" stroke="url(#shell)" stroke-width="17"/><path d="M0 -6H225" stroke="#829bb5" stroke-width="15"/><path d="M0 -9H225" stroke="#d6e2f3" stroke-width="4"/><path d="M140 -14v24M180 -14v24" stroke="#162944" stroke-width="11"/><path d="M136 -12v17M176 -12v17" stroke="#4078ff" stroke-width="3"/></g>
+</defs>
+<ellipse cx="320" cy="284" rx="228" ry="80" fill="url(#shadow)"/>
+<g stroke="#aebfda" fill="none" stroke-dasharray="4 5"><path d="M28 225L612 130M187 12L455 363"/><ellipse cx="320" cy="180" rx="250" ry="120"/></g>
+<g transform="translate(250 63)"><use href="#disc"/><use href="#engine"/><use href="#prop" transform="scale(1 .47) rotate(-24)"/><use href="#cap"/></g>
+<g transform="translate(524 135)"><use href="#disc"/><use href="#engine"/><use href="#prop" transform="scale(1 .47) rotate(43)"/><use href="#cap"/></g>
+<g transform="translate(320 206)">
+<use href="#arm" transform="matrix(-.31 -.51 -.8 .48 0 0)"/><use href="#arm" transform="matrix(.91 -.2 .28 .95 0 0)"/>
+<path d="M-50 11l-14 65 36 12m72-65 14 56 31-11" fill="none" stroke="#102440" stroke-width="11" stroke-linejoin="round"/>
+<use href="#arm" transform="matrix(-.91 .2 .28 .95 0 0)"/><use href="#arm" transform="matrix(.31 .51 -.8 .48 0 0)"/>
+<path fill="url(#motor)" d="M-99 -24v29l40 31 78 14 67-37 13-45Z"/>
+<path fill="url(#shell)" stroke="#8ba4c2" d="M-99 -24l48-43 54-6 96 41-22 31-56 34-84-19Z"/>
+<path fill="#879ebc" d="M-99 -24l56-11 64 68-84-19Z"/>
+<path fill="#fff" d="M-51-67l-48 43 56-11 86 6 56-3-96-41Z"/>
+<path fill="#203655" d="M-60 -39l45-23 68 25-41 28Z"/><path fill="url(#blue)" d="M-47-39l34-17 52 20-29 19Z"/>
+<g stroke="#293e5d" stroke-width="4"><path d="M41 4l21-12M36-1l21-12M31-6l21-12"/></g>
+<path stroke="#58a2ff" stroke-width="5" d="M-45 25l44 10"/>
+<circle cy="-37" r="13" fill="#104ff4" stroke="white" stroke-width="3"/><circle cy="-37" r="4" fill="white"/>
+</g>
+<g transform="translate(116 225)"><use href="#disc"/><use href="#engine"/><use href="#prop" transform="scale(1 .47) rotate(35)"/><use href="#cap"/></g>
+<g transform="translate(390 297)"><use href="#disc"/><use href="#engine"/><use href="#prop" transform="scale(1 .47) rotate(-34)"/><use href="#cap"/></g>
+<g stroke="#2158ed" fill="none" stroke-width="1.5"><path d="M320 169l66-123h92M107 244L66 322h-42"/></g>
+<g fill="#1949cc" font-family="monospace" font-size="14" font-weight="bold"><text x="390" y="36">IMU</text><text x="24" y="344">MOTOR 01</text></g>
+</svg>
