@@ -19,9 +19,7 @@ data:
   baseline_generator_command: "python -m src.data_generator.generate --config configs/traj/line.yaml"
 
 filter:
-  method: rls
-  ridge: 0.1
-  cutoff_hz: 40.0
+  method: motion_fir
 
 evaluation:
   command: "python -m src.evaluator.evaluate --input <name>_input.npz --truth <name>_truth.npz --filtered <name>_filtered.npz"
@@ -42,7 +40,7 @@ evaluation:
     ridge: [0.1, 1.0, 10.0]
 
 shared_evaluation:
-  interface_version: "0.2.3"
+  interface_version: "0.2.4"
   command: "python -m src.evaluator.score --submission <folder> --data <folder>"
   primary_metric: "mean COMMON gyro M1 after the M2 and M3 eligibility gates"
   higher_is_better: false

@@ -1,15 +1,26 @@
-# DSP Challenge — UAV IMU Vibration Suppression
+# DSP 261 · Nhóm 1C · Lọc rung IMU trên UAV
 
-This repository contains causal filters and an evaluator for the UAV-IMU-COMMON
-generator. The filter estimates the six clean IMU channels at 2 kHz using the
-measured IMU and synchronized rotor speeds.
+Nhóm mô phỏng rung khung UAV và dao động tắt dần, sau đó dùng ba bộ lọc FIR nhân quả để ước lượng chuyển động trên từng trục. Thuật toán mặc định `motion_fir` không cần tốc độ motor.
+
+- [Data Generator · Frame và Ringdown](src/data_generator/README.md)
+- [Algorithm · FIR thích nghi ba nhánh](src/algorithm/README.md)
+- [Báo cáo 29 ca và bảng điểm M0–M3](reports/cross_test.md)
+- [Giao thức đánh giá 0.2.4](docs/shared-evaluation.md)
+
+## Website và GitHub Pages
+
+Mở [index.html](index.html) trong trình duyệt để xem offline cùng thư mục `web/`. Trang dùng số liệu đã tính sẵn, không cần máy chủ Python. Địa chỉ dự kiến sau khi triển khai là [quaquytngot.github.io/DSP_261/](https://quaquytngot.github.io/DSP_261/).
+
+Trong **Settings → Pages → Build and deployment → Source**, chọn **GitHub Actions** một lần. [Workflow Pages](.github/workflows/pages.yml) chạy khi push vào `main`. Để chạy lại, vào **Actions → Deploy DSP Lab to GitHub Pages → Run workflow** và chọn `main`. Xem URL đã triển khai ở job `deploy`.
+
+Pages chỉ nhận `index.html`, CSS, JavaScript, dữ liệu hiển thị và hình UAV. Thay đổi Python không tự tái sinh `web/data.js`. Nếu repo công khai, mọi file commit vẫn đọc được trên GitHub, kể cả các file không triển khai lên Pages. Giữ riêng các bản ghi NPZ, ZIP trao đổi và thông tin xác thực.
 
 ## Getting started
 
 1. Follow [the usage guide](docs/usage.md) to generate a dataset, filter it, and score the result.
 2. Read [the interface](docs/interface.md) for the NPZ fields, units, and input/output contract.
 3. Review the [benchmark protocol and runtime defaults](configs/project.yaml).
-4. See the [benchmark report](reports/imu_benchmark.md) for the measured results.
+4. See the [historical benchmark](reports/imu_benchmark.md) for the earlier methods.
 5. Open the [IMU demo](docs/demo.md) to compare filter versions and export figures.
 6. Fill in [GROUP_INFO.md](GROUP_INFO.md) and keep work logs under `logs/work/`.
 

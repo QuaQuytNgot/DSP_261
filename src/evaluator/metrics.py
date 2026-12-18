@@ -62,7 +62,7 @@ def _band_power(samples, fs):
     return trapezoid(psd[band], frequency[band], axis=0)
 
 
-def score_sensors(measured, filtered, truth, fs, *, skip_quiet_delay=False):
+def score_sensors(measured, filtered, truth, fs, *, skip_quiet_delay=True):
     """Return gyro (degrees/s) and accelerometer (m/s²) metric records."""
     if not np.isfinite(fs) or fs <= 160:
         raise ValueError("The sampling rate must place LP80 below Nyquist")

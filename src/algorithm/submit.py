@@ -25,6 +25,9 @@ def generate_submissions(data, out, method, config, team, method_name=None, *, v
     version = interface_version(config, version)
     if method == "project":
         spec = FilterSpec(**config["filter"])
+        cutoff = config.get("shared_evaluation", {}).get("cutoff_hz")
+        if spec.method == "rls" and cutoff is not None:
+            spec = replace(spec, cutoff_hz=cutoff)
     elif method in ("b0", "b1"):
         spec = None
     else:

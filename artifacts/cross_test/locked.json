@@ -1,0 +1,15 @@
+{
+  "trial": "blend_6_25_0.002_0_16_0.35_30_0.25_40",
+  "method": "motion_fir",
+  "uses_rpm": false,
+  "parameters": {
+    "slow": 6,
+    "middle": 16,
+    "fast": 25,
+    "level": 0.002,
+    "high": 0.35,
+    "edge": 30,
+    "lead": 0.25,
+    "boost": 40
+  }
+}

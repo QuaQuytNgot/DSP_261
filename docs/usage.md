@@ -43,7 +43,8 @@ python -m src.algorithm.filter --input data/baseline/generated/line_s5_input.npz
 ```
 
 The default comes from `filter` in [project.yaml](../configs/project.yaml).
-Choose `--method raw`, `lowpass`, `notch`, or `rls` to run a specific family.
+The current default is `motion_fir`, a causal adaptive FIR that does not use RPM.
+Choose `--method motion_fir`, `raw`, `lowpass`, `notch`, or `rls` to run a specific family.
 With an explicit `--method`, add `--cutoff-hz` to enable low-pass filtering
 after notch or RLS. Set `--bandwidth-hz` for notch and `--ridge` for RLS.
 Use `--block-size 1` for single-sample processing and `--output` to specify a

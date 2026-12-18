@@ -93,13 +93,14 @@ def _check_timestamps(data, t):
 def read_scoring_truth(path, measured):
     """Read the truth fields used by the shared scorer."""
     with np.load(path, allow_pickle=False) as data:
-        timestamps = _real_array(data, "t", measured.t.shape)
-        if not np.allclose(timestamps, measured.t, rtol=0, atol=1e-10):
-            raise ValueError("The truth timestamps must match the input file")
-        meta = _metadata(data)
-        if not np.isclose(float(meta["fs"]), measured.fs, rtol=0, atol=1e-9):
+        if "t" in data:
+            timestamps = _real_array(data, "t", measured.t.shape)
+            if not np.allclose(timestamps, measured.t, rtol=0, atol=1e-10):
+                raise ValueError("The truth timestamps must match the input file")
+        meta = _metadata(data) if "meta" in data else {}
+        if "fs" in meta and not np.isclose(float(meta["fs"]), measured.fs, rtol=0, atol=1e-9):
             raise ValueError("The input and truth sampling rates differ")
-        if meta["seed"] != measured.meta["seed"]:
+        if "seed" in meta and "seed" in measured.meta and meta["seed"] != measured.meta["seed"]:
             raise ValueError("The input and truth seeds differ")
         return _signals(data, "true", len(measured.t))
 

@@ -7,10 +7,11 @@ from pathlib import Path
 import numpy as np
 from scipy.signal import butter, sosfilt, sosfilt_zi
 
+from src.algorithm.predictive import MotionBlend, SELECTED
 from src.imu_data import PROJECT_CONFIG, load_config, read_input, save_filtered
 
 
-METHODS = ("raw", "lowpass", "notch", "rls")
+METHODS = ("raw", "lowpass", "notch", "rls", "motion_fir")
 
 
 @dataclass(frozen=True)
@@ -70,8 +71,10 @@ class _HarmonicRLS:
     def __init__(self, fs, common, ridge):
         if not np.isfinite(ridge) or ridge <= 0:
             raise ValueError("RLS ridge must be positive")
-        harmonics = np.asarray(common["vibration"]["harmonics"], dtype=float)
-        hover_hz = float(common["drone"]["hover_rotor_hz"])
+        # COMMON 1.0 defaults for team inputs that provide only meta.fs.
+        common = common or {}
+        harmonics = np.asarray(common.get("vibration", {}).get("harmonics", [1.0, 0.5, 0.25]), dtype=float)
+        hover_hz = float(common.get("drone", {}).get("hover_rotor_hz", 150.0))
         if (
             harmonics.ndim != 1
             or not harmonics.size
@@ -126,9 +129,9 @@ class CausalImuFilter:
             raise ValueError("Low-pass filtering requires a cutoff frequency")
         if spec.method == "raw" and spec.cutoff_hz is not None:
             raise ValueError("The raw method requires an empty cutoff frequency")
-        if spec.method == "rls" and common is None:
-            raise ValueError("RLS requires the generator parameters in meta.common")
         self.stage = None
+        if spec.method == "motion_fir":
+            self.stage = MotionBlend(fs, **SELECTED)
         if spec.method == "notch":
             self.stage = _DynamicNotch(fs, spec.bandwidth_hz)
         if spec.method == "rls":

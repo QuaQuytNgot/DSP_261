@@ -12,14 +12,14 @@ the body frame.
 
 | Key | Shape | Unit | Meaning |
 | --- | --- | --- | --- |
-| `t` | `(N,)` | s | Uniform timeline starting at zero with a 0.5 ms step |
+| `t` | `(N,)` | s | Uniform timeline starting at zero with step 1 / fs (0.5 ms on COMMON) |
 | `gyro_meas` | `(N, 3)` | rad/s | Measured angular rate in body FLU order |
 | `acc_meas` | `(N, 3)` | m/s² | Measured specific force in body FLU order |
 | `motor_speed` | `(N, 4)` | rad/s | Rotor speeds ordered front-left, front-right, rear-right, rear-left |
 | `meta` | JSON string scalar | | Sampling rate, version, seed, trajectory, and common model parameters |
 
-FLU means forward, left, up. The filter gets the sampling rate from `meta.fs`
-and the RLS carrier weights and hover rotor speed from `meta.common`.
+FLU means forward, left, up. All methods read the sampling rate from `meta.fs`. The default `motion_fir` accepts the required rotor speed array but does not use it. The optional RLS method takes its carrier weights and hover rotor speed from `meta.common` when available. With only `meta.fs`, RLS uses COMMON weights
+[1, 0.5, 0.25] and a 150 Hz hover rotor speed.
 The evaluator reads `<name>_truth.npz` and pairs it with the input by timestamps,
 generator version, common parameters, trajectory, and seed. It uses
 `gyro_true`, `acc_true`, `seg_id`, and `seg_names` to score the estimates and

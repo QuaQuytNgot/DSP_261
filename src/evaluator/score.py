@@ -46,13 +46,14 @@ def _sensor_row(dataset, info, sensor, metrics):
     }
 
 
-def _datasets(data):
+def _datasets(data, team_data):
     cases = []
     for path in find_inputs(data):
         try:
-            is_common = not read_input_metadata(path).get("case")
+            meta = read_input_metadata(path)
+            is_common = not (team_data or meta.get("case") or meta.get("group"))
         except DATA_ERRORS:
-            is_common = True
+            is_common = not team_data
         cases.append((path, is_common))
     return sorted(cases, key=lambda case: not case[1])
 
@@ -115,8 +116,8 @@ def _evaluate_submission(submission, data, cases, version, declared_degraded):
     return rows, summary, errors
 
 
-def score_submissions(submissions, data, version, *, degraded_submissions=()):
-    cases = _datasets(data)
+def score_submissions(submissions, data, version, *, degraded_submissions=(), team_data=False):
+    cases = _datasets(data, team_data)
     rows, summaries, errors = [], [], []
     modes = [(path, False) for path in submissions] + [(path, True) for path in degraded_submissions]
     if len({path.resolve() for path, _ in modes}) != len(modes):
@@ -138,7 +139,7 @@ def score_submissions(submissions, data, version, *, degraded_submissions=()):
                 continue
             if (row["team"], row["method"]) not in complete_degraded:
                 reason = "Missing or invalid degraded RPM companion"
-                row.update(eligible="not scored", error=reason)
+                row["error"] = reason
                 errors.append(f"{row['team']}/{row['method']}: {reason}")
 
     ranked = sorted((row for row in summaries if row["eligible"] == "yes"), key=lambda row: row["M1"])
@@ -154,7 +155,7 @@ def score_submissions(submissions, data, version, *, degraded_submissions=()):
 
 def write_csv(path, rows):
     payload = io.StringIO(newline="")
-    writer = csv.DictWriter(payload, fieldnames=CSV_FIELDS)
+    writer = csv.DictWriter(payload, fieldnames=CSV_FIELDS, lineterminator="\n")
     writer.writeheader()
     writer.writerows(rows)
     with atomic_output(path) as stream:
@@ -166,13 +167,14 @@ def main(argv=None):
     parser.add_argument("--submission", required=True, type=Path, action="append", help="Repeat to rank several methods")
     parser.add_argument("--degraded-submission", type=Path, action="append", default=[], help="Label a saved RPM robustness run")
     parser.add_argument("--data", required=True, type=Path)
+    parser.add_argument("--team-data", action="store_true", help="Report all cases without COMMON ranking")
     parser.add_argument("--out", type=Path, default=Path("artifacts/results/scores.csv"))
     parser.add_argument("--config", type=Path, default=PROJECT_CONFIG)
     parser.add_argument("--interface-version", choices=INTERFACE_VERSIONS)
     args = parser.parse_args(argv)
     try:
         version = interface_version(load_config(args.config), args.interface_version)
-        rows, errors = score_submissions(args.submission, args.data, version, degraded_submissions=args.degraded_submission)
+        rows, errors = score_submissions(args.submission, args.data, version, degraded_submissions=args.degraded_submission, team_data=args.team_data)
         write_csv(args.out, rows)
     except (OSError, KeyError, TypeError, ValueError) as error:
         parser.exit(2, f"{parser.prog}: {error}\n")
@@ -183,7 +185,7 @@ def main(argv=None):
             status = f"rank {row['rank']}" if "rank" in row else row.get("error", "")
             print(f"  {row.get('team', '')} {row.get('method', '')} | COMMON M1 {value} | {status}")
     for error in errors:
-        print(f"NOT SCORED: {error}", file=sys.stderr)
+        print(f"Submission error: {error}", file=sys.stderr)
     return int(bool(errors))
 
 

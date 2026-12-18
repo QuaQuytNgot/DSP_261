@@ -31,3 +31,13 @@ temp/
 # Local evaluation reference
 /for-other-teams.md
 
+/shared-baseline.md
+
+# Reproducible challenge datasets
+/data/advanced/frame/
+/data/advanced/ringdown/
+
+# Private challenge exchanges and local Pages staging
+/DSP_261_Ringdown_v2.zip
+/advanced_dataset_cross_test.zip
+/_site/

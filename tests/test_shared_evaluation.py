@@ -52,16 +52,16 @@ class MetricTests(unittest.TestCase):
         for score in scores.values():
             self.assertAlmostEqual(score.m3_db, 10 * np.log10(0.25), places=8)
 
-    def test_hover_skips_delay_only_in_preview_protocol(self):
+    def test_hover_skips_delay_by_default(self):
         truth = np.broadcast_to([0, 0, 0, 0, 0, 9.81], self.truth.shape)
         measured = truth + vibration(self.t, 150)
         b1 = baseline_b1(measured, FS)
+        legacy = score_sensors(measured, b1, truth, FS, skip_quiet_delay=False)
         current = score_sensors(measured, b1, truth, FS)
-        preview = score_sensors(measured, b1, truth, FS, skip_quiet_delay=True)
-        self.assertIsNotNone(current["gyro"].m2_ms)
-        self.assertIsNone(preview["gyro"].m2_ms)
-        self.assertIsNone(preview["acc"].m2_ms)
-        self.assertTrue(gyro_eligible(preview["gyro"]))
+        self.assertIsNotNone(legacy["gyro"].m2_ms)
+        self.assertIsNone(current["gyro"].m2_ms)
+        self.assertIsNone(current["acc"].m2_ms)
+        self.assertTrue(gyro_eligible(current["gyro"]))
         b0 = score_sensors(measured, measured, truth, FS, skip_quiet_delay=True)
         self.assertEqual(b0["gyro"].m3_db, 0)
         self.assertFalse(gyro_eligible(b0["gyro"]))
@@ -116,9 +116,11 @@ class SharedScorerTests(unittest.TestCase):
     def test_runner_and_scorer_handle_common_advanced_and_ranking(self):
         b1, better, degraded = (self.root / name for name in ("B1", "better", "degraded"))
         generate_submissions(self.data, b1, "b1", {}, "test", method_name="B1")
+        with np.load(b1 / "line.npz") as output:
+            self.assertEqual(json.loads(output["meta"].item())["interface_version"], "0.2.4")
         self.write_solution(better, self.truth, name="reference")
         self.write_solution(degraded, self.truth, name="rpm test", rpm_mode="degraded")
-        rows, errors = score_submissions([b1, better, degraded], self.data, "0.2.3")
+        rows, errors = score_submissions([b1, better, degraded], self.data, "0.2.4")
         self.assertEqual(errors, [])
         summaries = [row for row in rows if row["dataset"] == "BASELINE_AVERAGE"]
         self.assertEqual([(row["method"], row.get("rank")) for row in summaries], [
@@ -126,6 +128,20 @@ class SharedScorerTests(unittest.TestCase):
         ])
         self.assertEqual(len(rows), 15)
         self.assertTrue(all(row["eligible"] == "" for row in rows if row["sensor"] == "acc"))
+
+    def test_team_input_with_minimal_metadata_and_truth(self):
+        data = self.root / "team"
+        data.mkdir()
+        np.savez(data / "turn_input.npz", t=self.t, gyro_meas=self.measured[:, :3],
+                 acc_meas=self.measured[:, 3:], motor_speed=np.full((len(self.t), 4), 940.0),
+                 meta=json.dumps({"fs": FS, "group": "tune"}))
+        np.savez(data / "turn_truth.npz", gyro_true=self.truth[:, :3], acc_true=self.truth[:, 3:])
+        out = self.root / "rls"
+        generate_submissions(data, out, "project", {"filter": {"method": "rls"}}, "test")
+        rows, errors = score_submissions([out], data, "0.2.4")
+        self.assertEqual(errors, [])
+        self.assertEqual([row["sensor"] for row in rows], ["gyro", "acc"])
+        self.assertTrue(all("rank" not in row for row in rows))
 
     def test_incompatible_submission_excludes_the_entire_common_average(self):
         directory = self.root / "incompatible"
@@ -164,12 +180,12 @@ class SharedScorerTests(unittest.TestCase):
         self.assertIn("turn", errors[0])
         self.assertEqual(rows[-1]["rank"], 1)
 
-    def test_preview_rpm_method_needs_a_complete_degraded_run(self):
+    def test_missing_rpm_report_is_flagged_separately_from_rank(self):
         nominal, degraded = self.root / "nominal", self.root / "degraded"
         self.write_solution(nominal, self.truth, version="0.2.4", uses_rpm=True)
         rows, errors = score_submissions([nominal], self.data, "0.2.4")
         self.assertIn("degraded RPM companion", errors[0])
-        self.assertNotIn("rank", rows[-1])
+        self.assertEqual(rows[-1]["rank"], 1)
 
         self.write_solution(degraded, self.truth, version="0.2.4", uses_rpm=True)
         rows, errors = score_submissions([nominal], self.data, "0.2.4", degraded_submissions=[degraded])

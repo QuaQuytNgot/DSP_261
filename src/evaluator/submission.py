@@ -23,7 +23,7 @@ class SubmissionInfo:
 
 
 def interface_version(config, override=None):
-    version = override or config.get("shared_evaluation", {}).get("interface_version", INTERFACE_VERSIONS[0])
+    version = override or config.get("shared_evaluation", {}).get("interface_version", "0.2.4")
     if version not in INTERFACE_VERSIONS:
         raise ValueError(f"Unsupported shared evaluation interface {version!r}")
     return version
@@ -43,7 +43,7 @@ def validate_submission(meta, version):
             raise ValueError(f"Submission meta.{key} must be a non-empty string")
     if not isinstance(info.uses_rpm, bool):
         raise ValueError("Submission meta.uses_rpm must be boolean")
-    if info.interface_version != version:
+    if info.interface_version != version and (version, info.interface_version) != ("0.2.4", "0.2.3"):
         raise ValueError(f"Submission interface {info.interface_version!r} does not match {version!r}")
     if info.rpm_mode not in ("nominal", "degraded") or (info.rpm_mode == "degraded" and not info.uses_rpm):
         raise ValueError("A degraded RPM submission must declare uses_rpm=true")
