@@ -85,17 +85,58 @@
 </section>
 <section id="filter">
 <div class="eyebrow">04 &nbsp; / &nbsp; THUẬT TOÁN</div>
-<h2>Mỗi trục có một nhịp chuyển động</h2>
-<p>Khi UAV xoay quanh một trục, hai trục còn lại có thể gần như đứng yên. Bộ lọc thích nghi của 1C chọn mức làm mượt riêng cho từng trục, chỉ dùng mẫu hiện tại và quá khứ.</p>
-<div class="flow"><div><b>01</b><h3>Đo chuyển động</h3>Lọc dải 2–18 Hz. Lấy trung bình mũ của bình phương tín hiệu trong thang thời gian 25 ms để ước lượng năng lượng E.</div>
-<div><b>02</b><h3>Lọc song song</h3>Ba bộ lọc đáp ứng xung hữu hạn (FIR) cùng xử lý tín hiệu. Nhánh chậm ưu tiên khử rung, nhánh nhanh bám chuyển động, nhánh giữa cân bằng cả hai.</div>
-<div><b>03</b><h3>Trộn đầu ra</h3>Khi E tăng, trọng số chuyển dần sang nhánh nhanh. Bộ lọc không phụ thuộc tốc độ động cơ nên có thể chạy khi mất tín hiệu tốc độ quay.</div></div>
-<div class="panel inset"><label>Mức chuyển động con quay (căn bậc hai của E) <output id="speedLabel"></output><input type="range" id="speed" min="-4" max="0.5" step=".01" value="-1.2"></label>
-<div id="mix"></div><div id="weights"></div><p class="note">Kéo thanh để xem trọng số thực theo công thức của 1C. Thao tác này chỉ minh họa cách trộn, không thay đổi kết quả đã chấm.</p></div>
-<details><summary>Công thức FIR và cách chọn cấu hình</summary>
-<p>Trong công thức, n là vị trí mẫu hiện tại, k là số mẫu lùi về trước, x là tín hiệu đo và h là trọng số. Mỗi nhánh tính tổng có trọng số các mẫu gần nhất, y[n] = Σ h[k] x[n−k]. Thiết kế bình phương tối thiểu theo tần số cân bằng sai lệch chuyển động với lượng nhiễu còn lại. Tổng hệ số bằng 1 để giữ thành phần không đổi. Mục tiêu pha bù trước 0,25 ms được xấp xỉ bằng mẫu quá khứ.</p>
-<div class="formula">g(T) = E / (E + T²)<br>v = giữa + g(T₂) × (nhanh − giữa)<br>y = chậm + g(T₁) × (v − chậm)</div>
-<p>E là năng lượng chuyển động, g là tỷ lệ trộn và v là kết quả trộn trung gian. Hai ngưỡng T₁ và T₂ lần lượt là 0,002 và 0,35 rad/s cho con quay, 0,02 và 3,5 m/s² cho gia tốc kế. Trên 10 ca chỉnh tham số, bỏ nhánh giữa làm số ca đạt giảm từ 10 xuống 6.</p></details>
+<h2>Ba nhánh lọc, một tín hiệu</h2>
+<p>Khi máy bay gần đứng yên, ta muốn đồ thị thật mượt. Khi máy bay đổi hướng, ta muốn thấy ngay cú xoay. Bộ lọc của 1C xử lý cùng một tín hiệu theo ba cách, rồi thay đổi tỷ lệ pha trộn trên từng trục.</p>
+<div class="studio">
+<div class="scene">
+<div class="sceneTop"><span>CON QUAY &nbsp; / &nbsp; TRỤC X</span><button id="rotateReset">Đặt lại góc nhìn</button></div>
+<canvas id="model" tabindex="0" aria-label="Mô hình ba lớp lọc. Kéo ngang hoặc dùng phím mũi tên trái và phải để xoay."></canvas>
+<div class="hint">↔ Kéo để xoay &nbsp; · &nbsp; Dây đậm hơn khi tỷ lệ tăng</div>
+</div>
+<div class="mixer">
+<div class="eyebrow">TỶ LỆ ĐÓNG GÓP</div>
+<h3 id="dominant"></h3>
+<div id="branches"></div>
+<div id="mix" aria-hidden="true"></div>
+<div class="answer">Tốc độ quay sau lọc<strong id="answer"></strong></div>
+</div>
+<div class="transport">
+<div class="player"><button id="play" class="btn" aria-label="Phát chậm đoạn bay">▶ Phát chậm</button>
+<input id="moment" aria-label="Thời điểm trong bản ghi bay hỗn hợp" type="range" min="500" max="4500" value="2100" step="1">
+<output for="moment" id="stamp"></output></div>
+<div class="presets"><small>Tới nhanh</small><button data-sample="900">Bay ổn định</button><button data-sample="2500">Đổi hướng</button><button data-sample="3300">Chậm lại</button></div>
+</div>
+</div>
+<p class="note">Đoạn bay hỗn hợp mô phỏng của 1C, từ 41,5 đến 43,5 giây. Mỗi lớp vẽ 250 mili giây gần nhất với cùng thang đo. Chấm tròn đánh dấu mẫu đang xét. Kéo thanh thời gian để thay số trong các công thức bên dưới.</p>
+
+<h3 class="lessonTitle">Từ một mẫu đo đến kết quả</h3>
+<div class="lesson">
+<article>
+<div class="step">1</div><div><h3>Đo mức chuyển động</h3>
+<p>Lọc lấy dải 2–18 Hz để ước lượng chuyển động. Gọi <i>E</i> là trung bình có trọng số của bình phương tín hiệu này. Các mẫu gần hiện tại được ưu tiên hơn, với hằng số thời gian 25 mili giây.</p></div>
+<div class="math"><small>Mức chuyển động hiện tại</small>
+<div>√<i>E</i> = <b id="level"></b> rad/s</div><small>rad/s là radian mỗi giây.</small></div>
+</article>
+<article>
+<div class="step">2</div><div><h3>Chuyển mức đo thành tỷ lệ</h3>
+<p>Chọn một ngưỡng <i>T</i>. Tỷ lệ <i>g</i> chạy từ 0 đến 1. Khi mức chuyển động bằng ngưỡng, tỷ lệ là 50%. Gọi hai tỷ lệ này là <i>a</i> và <i>b</i>. Nhánh chậm giữ lại 1 − <i>a</i>. Trong phần <i>a</i> còn lại, nhánh nhanh nhận tỷ lệ <i>b</i>, nhánh giữa nhận phần còn lại.</p></div>
+<div class="math"><div><i>g</i>(<i>T</i>) = <span class="fraction"><i>E</i><i>E + T²</i></span></div>
+<small id="gains"></small></div>
+</article>
+<article>
+<div class="step">3</div><div><h3>Cộng ba phần đóng góp</h3>
+<p>Nhân tốc độ quay của từng nhánh với tỷ lệ tương ứng rồi cộng lại. Ba tỷ lệ luôn cộng thành 100% trước khi làm tròn. Dấu âm cho biết chiều xoay ngược chiều dương của trục.</p></div>
+<div class="math calculation"><small>Tỷ lệ × tốc độ quay (rad/s)</small><div id="terms"></div><div id="total"></div></div>
+</article>
+</div>
+<details><summary>Từng nhánh tính giá trị như thế nào?</summary>
+<p>Mỗi nhánh là một bộ lọc đáp ứng xung hữu hạn (FIR). Hãy tưởng tượng một cửa sổ trượt trên dãy mẫu. Nhánh chậm nhìn lại 200 ms, hai nhánh còn lại nhìn lại 150 ms. Cả ba chỉ đọc mẫu hiện tại và quá khứ.</p>
+<div class="math"><div><i>y[n]</i> = <span class="sigma"><small>N − 1</small>∑<small>k = 0</small></span> <i>h[k] · x[n − k]</i></div></div>
+<p><i>x[n]</i> là mẫu đang xét, <i>x[n − k]</i> là mẫu cách đó <i>k</i> bước. Mỗi mẫu được nhân với hệ số <i>h[k]</i> rồi cộng đủ <i>N</i> số hạng để được đầu ra <i>y[n]</i>. Ở 2.000 mẫu mỗi giây, nhánh chậm dùng 401 hệ số, hai nhánh còn lại dùng 301. Tổng hệ số mỗi nhánh bằng 1 để giữ tín hiệu không đổi.</p></details>
+<details><summary>Kiểm tra công thức trộn và các ngưỡng</summary>
+<p>Gọi <i>a</i> là tỷ lệ tính với ngưỡng thấp và <i>b</i> là tỷ lệ tính với ngưỡng cao ở bước 2. Với con quay, hai ngưỡng là 0,002 và 0,35 rad/s. Với gia tốc kế, chúng là 0,02 và 3,5 m/s².</p>
+<div class="rule"><b>Chậm = 1 − a</b><b>Giữa = a × (1 − b)</b><b>Nhanh = a × b</b></div>
+<p>Ở mức chuyển động 0,35 rad/s, hai nhánh giữa và nhanh đóng góp gần như ngang nhau. Trong 10 ca chỉnh tham số, bỏ nhánh giữa làm số ca đạt giảm từ 10 xuống 6.</p></details>
 </section>
 <section id="results">
 <div class="eyebrow">05 &nbsp; / &nbsp; KIỂM THỬ CHÉO</div>
