@@ -5,10 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Explore UAV vibration, adaptive FIR filtering and 29 IMU flight cases with Team 1C.">
 <title>UAV IMU vibration filtering · DSP Lab 1C</title>
-<link rel="stylesheet" href="web/style.css">
-<script defer src="web/data.js"></script>
+<link rel="stylesheet" href="web/style.css?v=29">
+<script defer src="web/scores.js?v=29"></script>
+<script defer src="web/data.js?v=29"></script>
 <script defer src="web/drone.js"></script>
-<script defer src="web/lab.js"></script>
+<script defer src="web/lab.js?v=29"></script>
+<script defer src="web/results.js?v=29"></script>
 </head>
 <body>
 <header><div class="wrap bar">
@@ -28,11 +30,18 @@
 <div class="eyebrow">01 &nbsp; / &nbsp; READING THE RESULTS</div>
 <h2>What makes a filter pass?</h2>
 <p>Imagine a drone turning left. The gyroscope measures angular velocity and the accelerometer measures specific force along three axes. The filter needs to suppress propeller vibration and detect the turn in time. Each flight must meet <b>two gyroscope criteria</b>.</p>
-<div class="cols criteria">
-<article><h3>Track motion</h3><strong>Delay ≤ 3 ms</strong><p>One millisecond (ms) is a thousandth of a second. When the aircraft barely rotates, there is too little motion to measure delay. Only vibration counts in that case.</p></article>
-<article><h3>Suppress vibration</h3><strong>Vibration ≤ reference</strong><p>The reference is the Butterworth filter on the same flight. We measure residual vibration in decibels (dB). A more negative value means less vibration remains.</p></article>
+<div class="metrics">
+<div><b>M0</b><p>Signed mean error on each of X, Y and Z.</p></div>
+<div><b>M1</b><p>RMS motion error at 0–80 Hz after removing each axis mean.</p></div>
+<div><b>M2</b><p>Estimated delay of the output relative to true motion.</p></div>
+<div><b>M3</b><p>10 × log₁₀(P_filtered / P_raw)<br>Welch PSD · 100 Hz → min(1000 Hz, 0.45 × fs)</p></div>
 </div>
-<div class="formula">On Team 1C’s circular flight, the adaptive filter has a delay of 2.05 ms and residual vibration of −22.67 dB. The delay is below 3 ms and the vibration is below the −9.00 dB reference. The flight passes.</div>
+<h3>PASS / FAIL criteria · 0.2.4</h3>
+<div class="cols criteria">
+<article><h3>Track motion</h3><strong>M2 ≤ 3 ms</strong><p>One millisecond (ms) is a thousandth of a second. When the aircraft barely rotates, there is too little motion to measure delay. Only vibration counts in that case.</p></article>
+<article><h3>Suppress vibration</h3><strong>M3 ≤ B1 M3</strong><p>The reference is the Butterworth filter on the same flight. We measure residual vibration in decibels (dB). A more negative value means less vibration remains.</p></article>
+</div>
+<div class="formula" id="circleExample"></div>
 <h3>Which passing filter tracks motion best?</h3>
 <p><b>Motion error</b> measures how far the filtered signal is from true motion in the 0–80 Hz band. Lower is better. <b>Bias</b> is the signed mean error on each axis. Closer to zero is better. Both measures help compare filters without affecting the pass decision.</p>
 <p>Only methods that pass all four common flights are ranked by mean gyroscope motion error. Team datasets test robustness. Accelerometer results are descriptive only.</p>
@@ -55,7 +64,7 @@
 <p>The dashed line is true simulated motion. Hide “Unfiltered” to see how closely the filters follow it.</p>
 <div class="panel">
 <div class="tools">
-<label>1C flight<select id="flight"><option value="demo">Mixed flight</option><option value="hover">Hover</option><option value="line">Straight flight</option><option value="circle">Circular flight</option></select></label>
+<label>Flight<select id="flight"><option value="demo">Mixed flight</option><option value="hover">Hover</option><option value="line">Straight flight</option><option value="circle">Circular flight</option></select></label>
 <label>Sensor<select id="sensor"><option value="gyro">Gyroscope</option><option value="acc">Accelerometer</option></select></label>
 <label>Axis<select id="axis"><option>X</option><option>Y</option><option>Z</option></select></label>
 <label>Compare with<select id="compare"><option value="B1">Reference</option><option value="B0">Unfiltered</option></select></label>
@@ -67,7 +76,7 @@
 <div id="numbers"></div>
 <p id="explain"></p>
 </div>
-<p class="note">Python computed these plots from Team 1C’s Ringdown data. Each one-second window shows the fastest change in true motion. Power spectra use the entire recording. The scores below the chart combine all three axes.</p>
+<p class="note">Each one-second window is centered near the fastest change in true motion on the selected axis. Welch PSD uses the full recording. Scores combine all three axes.</p>
 </section>
 <section id="data">
 <div class="eyebrow">03 &nbsp; / &nbsp; DATA GENERATION</div>
@@ -143,21 +152,30 @@
 <p>At 0.35 rad/s, the middle and fast branches contribute almost equally. Removing the middle branch reduced the number of passing tuning flights from 10 to 6.</p></details>
 </section>
 <section id="results">
-<div class="eyebrow">05 &nbsp; / &nbsp; CROSS-TESTING</div>
-<h2>Results across 29 flights</h2>
-<p>We tried 136 configurations on 10 tuning flights. We maximized the number of passes, then minimized mean motion error. We kept the selected configuration fixed for 15 test flights and 4 common baseline flights.</p>
-<div class="stats"><div><strong>15/15</strong>test flights passed</div><div><strong>4/4</strong>common flights passed</div><div><strong>78.6%</strong>lower gyroscope motion error than our earlier filter on the 15 test flights</div></div>
-<p>All three filters passed all 15 test flights. Mean gyroscope motion error was <b>0.2375 °/s</b> for the adaptive filter, 1.1093 °/s for the motor-based filter and 1.1094 °/s for the reference.</p>
-<details><summary>Where did the 29 flights come from?</summary><p>UAV-IMU-COMMON 1.0.0 generated the four common baseline flights. Team 1C added frame vibration and ringdown to these recordings and used two for tuning and two for testing.</p>
-<p>Team 1A provided 16 flights with missing or delayed motor telemetry and drifting resonance. Each challenge had four tuning and four evaluation flights. All five flights from Team 1B were reserved for testing, including motor mismatch.</p></details>
-<p class="formula">The gyroscope must have at most 3 ms of measurable delay and no more residual vibration than the reference. <a href="#metrics">Scoring guide ↑</a></p>
-<div class="panel inset"><div class="tools"><label>Dataset<select id="split"><option value="test">Test · 15</option><option value="common">Common · 4</option><option value="tune">Tuning · 10</option><option value="all">All · 29</option></select></label><label>Method<select id="method"><option value="motion_fir">Adaptive</option><option value="rls100">Motor-based</option><option value="B1">Reference</option><option value="B0">Unfiltered</option></select></label><label>Sensor<select id="measure"><option value="gyro">Gyroscope</option><option value="acc">Accelerometer</option></select></label><button class="btn" id="download">Download CSV ↓</button></div>
-<p id="summary" aria-live="polite"></p><div class="scroll" tabindex="0"><table><thead><tr><th>Flight</th><th>Verdict</th><th>Delay (ms)</th><th>Residual vibration (dB)</th><th>Reference (dB)</th><th>Motion error</th><th>Bias (X / Y / Z)</th></tr></thead><tbody id="rows"></tbody></table></div>
-<p class="note">A dash means motion was below the delay threshold. A delay of 0 ms means the best match was at the search boundary. Select a flight below for an explanation.</p>
-<label>Compare delay and vibration by flight<select id="case"></select></label>
-<p class="formula" id="verdict" aria-live="polite"></p><canvas id="trade" height="265" role="img" aria-label="Delay and residual vibration for all four methods"></canvas><p id="tradeNote" class="note"></p></div>
-<h3>What could improve?</h3><p>On the common straight flight, motion error increased from 0.1144 with the earlier filter to 0.1456 °/s with the new filter. With accurate motor speed, the earlier filter cancels periodic vibration better. The new filter also preserves static bias. Possible improvements include hover calibration and using motor telemetry only when reliable.</p>
-<p>The most challenging test flight was <b>1B · Aggressive mixed flight</b> with a gyroscope motion error of 0.6663 °/s. Noise at 20–450 Hz overlaps the motion band and may explain part of this error. Isolating individual noise sources would help confirm the cause.</p>
+<div class="eyebrow">05 &nbsp; / &nbsp; RESULTS · MOTION_FIR</div>
+<div id="overall"></div>
+<div class="jump">
+<a href="#metrics">Scoring</a><a href="#explore">Explore flights</a>
+<a href="#team1A">1A</a><a href="#team1B">1B</a><a href="#team1C">1C</a>
+<a href="#limits">Limitations and proposals</a><a href="#conclusion">Conclusion</a>
+</div>
+<h3 id="explore">Explore individual flights</h3>
+<div class="panel inset"><div class="tools"><label>Dataset<select id="split"></select></label><label>Method<select id="method"><option value="motion_fir">FIR · Adaptive</option><option value="rls100">RLS · Motor-based</option><option value="B1">B1 · Reference</option><option value="B0">B0 · Unfiltered</option></select></label><label>Sensor<select id="measure"><option value="gyro">Gyroscope</option><option value="acc">Accelerometer</option></select></label><button class="btn" id="download">Download CSV ↓</button></div>
+
+<p id="summary" aria-live="polite"></p>
+<div class="scroll" tabindex="0"><table><thead><tr><th>Flight</th><th>Verdict</th><th>M2 (ms)</th><th>M3 (dB)</th><th>M3 B1 (dB)</th><th>M1</th><th>M0 (X / Y / Z)</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note">A dash means there is too little motion to estimate M2. A value of 0 ms is the lower boundary of the 0–20 ms search. The filter can still introduce delay at some frequencies.</p>
+<label>Select a flight to inspect<select id="case"></select></label>
+<p class="formula" id="verdict" aria-live="polite"></p>
+<canvas id="trade" height="265" role="img" aria-label="M2–M3 · FIR, RLS, B0, B1"></canvas><p id="tradeNote" class="note"></p>
+<div class="tools">
+<label>Axis<select id="traceAxis"><option>X</option><option>Y</option><option>Z</option></select></label>
+<div class="toggle"><button id="traceTime" aria-pressed="true">Time</button><button id="traceFreq" aria-pressed="false">PSD</button></div>
+<a href="#lab" id="openLab">Open in signal lab ↑</a>
+</div>
+<p id="traceKey"></p><canvas id="trace" role="img" aria-label="Flight signals"></canvas><p id="traceRead" class="note"></p>
+</div>
+<div id="analysis"></div>
 </section>
 </div></main><footer><div class="wrap">DSP Lab · Team 1C &nbsp; / &nbsp; Simulated data from <a href="https://github.com/tktran05/UAV-IMU-COMMON">UAV-IMU-COMMON 1.0.0</a><a href="#top">Back to top ↑</a></div></footer>
 </body></html>

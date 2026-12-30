@@ -23,12 +23,12 @@ jobs:
           persist-credentials: false
       - name: Validate and stage public files
         run: |
-          node --check web/lab.js
-          node --check web/drone.js
-          node --check web/data.js
+          for script in web/*.js web/signals/*.js; do node --check "$script"; done
+          node tests/web_results.cjs
           mkdir -p _site/web
           cp index.html index-en.html _site/
-          cp web/drone.js web/style.css web/lab.js web/data.js web/uav.svg _site/web/
+          cp web/{drone,lab,data,scores,results}.js web/style.css web/uav.svg _site/web/
+          cp -r web/signals _site/web/
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site

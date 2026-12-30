@@ -4,7 +4,7 @@ We simulate frame vibration and sensor mount ringdown, then estimate motion on e
 
 - [Data generator · Frame and Ringdown](src/data_generator/README-en.md)
 - [Algorithm · Adaptive three-branch FIR](src/algorithm/README-en.md)
-- [Cross-test report · 29 flights and M0–M3 scores](reports/cross_test-en.md)
+- [M0–M3 scores for all 29 test flights](artifacts/cross_test/cross_test_1C_29.csv)
 - [Shared evaluation protocol 0.2.4](docs/shared-evaluation-en.md)
 
 ## Website and GitHub Pages
@@ -13,7 +13,7 @@ Open [index-en.html](index-en.html) or [index.html](index.html) alongside the `w
 
 Choose **GitHub Actions** under **Settings → Pages → Build and deployment → Source** once. The [Pages workflow](.github/workflows/pages.yml) runs on pushes to `main`. To rerun it, choose **Actions → Deploy DSP Lab to GitHub Pages → Run workflow** and select `main`. The deploy job displays the published URL.
 
-Pages receives both HTML files, styles, scripts, visualization data and the UAV illustration. Python changes do not automatically regenerate `web/data.js`. All commits in a public repository are accessible on GitHub even if Pages omits those files. Keep NPZ recordings, shared ZIP archives and credentials private.
+Pages receives both HTML files, styles, scripts, visualization data and the UAV illustration. Run `python -m src.evaluator.web_results` from the repo root to regenerate `web/scores.js` and the per-flight signals in `web/signals/`. This requires the 1A recordings and manifest in `tmp/cross/1A/`, local `adv.zip`, COMMON, Frame and Ringdown. The script checks the locked configuration and CSV scores, computes nominal RLS and exports one-second windows and full-record PSDs. All commits in a public repository are accessible on GitHub even if Pages omits those files. Keep NPZ recordings, shared ZIP archives and credentials private.
 
 ## Getting started
 

@@ -5,10 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Phòng thực nghiệm xử lý tín hiệu số của nhóm 1C. Khám phá rung động UAV, bộ lọc FIR thích nghi và 29 ca đánh giá IMU.">
 <title>Lọc rung IMU trên UAV · DSP Lab 1C</title>
-<link rel="stylesheet" href="web/style.css">
-<script defer src="web/data.js"></script>
+<link rel="stylesheet" href="web/style.css?v=29">
+<script defer src="web/scores.js?v=29"></script>
+<script defer src="web/data.js?v=29"></script>
 <script defer src="web/drone.js"></script>
-<script defer src="web/lab.js"></script>
+<script defer src="web/lab.js?v=29"></script>
+<script defer src="web/results.js?v=29"></script>
 </head>
 <body>
 <header><div class="wrap bar">
@@ -28,11 +30,18 @@
 <div class="eyebrow">01 &nbsp; / &nbsp; CÁCH ĐỌC KẾT QUẢ</div>
 <h2>Khi nào bộ lọc đạt?</h2>
 <p>Hãy hình dung máy bay đang rẽ trái. Con quay đo tốc độ xoay, còn gia tốc kế đo lực riêng theo ba trục. Bộ lọc cần giảm rung do cánh quạt mà vẫn nhận ra cú rẽ kịp thời. Mỗi ca bay được xét bằng <b>hai điều kiện trên con quay</b>.</p>
-<div class="cols criteria">
-<article><h3>Theo kịp chuyển động</h3><strong>Trễ tối đa 3 ms</strong><p>Một mili giây (ms) bằng một phần nghìn giây. Nếu máy bay gần như không xoay, không đủ chuyển động để đo độ trễ. Khi đó chỉ xét rung.</p></article>
-<article><h3>Giảm đủ rung</h3><strong>Rung ≤ mức chuẩn</strong><p>Chuẩn là kết quả của bộ lọc Butterworth trên chính ca bay đó. Mức rung tính bằng đề-xi-ben (dB). Số càng âm, rung còn lại càng ít.</p></article>
+<div class="metrics">
+<div><b>M0</b><p>Sai lệch trung bình có dấu của từng trục X, Y, Z.</p></div>
+<div><b>M1</b><p>RMS sai số chuyển động 0–80 Hz sau khi trừ trung bình từng trục.</p></div>
+<div><b>M2</b><p>Độ trễ ước lượng giữa đầu ra và chuyển động tham chiếu.</p></div>
+<div><b>M3</b><p>10 × log₁₀(P_filtered / P_raw)<br>Welch PSD · 100 Hz → min(1000 Hz, 0.45 × fs)</p></div>
 </div>
-<div class="formula">Ví dụ trên ca bay vòng của 1C, bộ lọc mới trễ 2,05 ms và còn −22,67 dB rung. Độ trễ dưới 3 ms và −22,67 dB thấp hơn mức chuẩn −9,00 dB, nên ca này đạt.</div>
+<h3>Điều kiện PASS / FAIL · 0.2.4</h3>
+<div class="cols criteria">
+<article><h3>Theo kịp chuyển động</h3><strong>M2 ≤ 3 ms</strong><p>Một mili giây (ms) bằng một phần nghìn giây. Nếu máy bay gần như không xoay, không đủ chuyển động để đo độ trễ. Khi đó chỉ xét rung.</p></article>
+<article><h3>Giảm đủ rung</h3><strong>M3 ≤ M3 B1</strong><p>Chuẩn là kết quả của bộ lọc Butterworth trên chính ca bay đó. Mức rung tính bằng đề-xi-ben (dB). Số càng âm, rung còn lại càng ít.</p></article>
+</div>
+<div class="formula" id="circleExample"></div>
 <h3>Đạt rồi, bộ lọc nào bám sát hơn?</h3>
 <p><b>Sai số chuyển động</b> cho biết tín hiệu sau lọc khác chuyển động thật bao nhiêu trong dải 0–80 Hz. Càng nhỏ càng tốt. <b>Độ lệch</b> là sai số trung bình có dấu của từng trục, càng gần 0 càng tốt. Hai số này giúp so sánh chất lượng, không quyết định đạt hay trượt.</p>
 <p>Chỉ các phương pháp đạt cả bốn ca chuẩn chung mới được xếp hạng theo sai số chuyển động trung bình của con quay. Dữ liệu các nhóm dùng để kiểm tra độ bền. Gia tốc kế chỉ được báo cáo số đo.</p>
@@ -55,7 +64,7 @@
 <p>Đường nét đứt là chuyển động thật trong mô phỏng. Hãy bỏ chọn “Chưa lọc” để nhìn rõ độ lệch giữa bộ lọc và chuyển động thật.</p>
 <div class="panel">
 <div class="tools">
-<label>Quỹ đạo 1C<select id="flight"><option value="demo">Bay hỗn hợp</option><option value="hover">Bay treo</option><option value="line">Bay thẳng</option><option value="circle">Bay vòng</option></select></label>
+<label>Ca bay<select id="flight"><option value="demo">Bay hỗn hợp</option><option value="hover">Bay treo</option><option value="line">Bay thẳng</option><option value="circle">Bay vòng</option></select></label>
 <label>Cảm biến<select id="sensor"><option value="gyro">Con quay</option><option value="acc">Gia tốc kế</option></select></label>
 <label>Trục<select id="axis"><option>X</option><option>Y</option><option>Z</option></select></label>
 <label>Đối chiếu<select id="compare"><option value="B1">Lọc chuẩn</option><option value="B0">Không lọc</option></select></label>
@@ -67,7 +76,7 @@
 <div id="numbers"></div>
 <p id="explain"></p>
 </div>
-<p class="note">Đồ thị dùng kết quả Python đã tính sẵn trên dữ liệu Ringdown của 1C. Mỗi cửa sổ dài 1 giây, chọn quanh lúc tín hiệu thật thay đổi nhanh nhất. Phổ công suất tính trên cả bản ghi. Các chỉ số dưới biểu đồ gộp ba trục theo quy tắc chấm.</p>
+<p class="note">Cửa sổ dài một giây quanh lúc tín hiệu thật thay đổi nhanh nhất trên trục đã chọn. Phổ Welch dùng toàn bản ghi. Các chỉ số gộp cả ba trục.</p>
 </section>
 <section id="data">
 <div class="eyebrow">03 &nbsp; / &nbsp; TẠO DỮ LIỆU</div>
@@ -143,21 +152,30 @@
 <p>Ở mức chuyển động 0,35 rad/s, hai nhánh giữa và nhanh đóng góp gần như ngang nhau. Trong 10 ca chỉnh tham số, bỏ nhánh giữa làm số ca đạt giảm từ 10 xuống 6.</p></details>
 </section>
 <section id="results">
-<div class="eyebrow">05 &nbsp; / &nbsp; KIỂM THỬ CHÉO</div>
-<h2>Kết quả trên 29 ca</h2>
-<p>Nhóm đã thử 136 cấu hình trên 10 ca chỉnh tham số. Nhóm ưu tiên số ca đạt, sau đó chọn sai số chuyển động trung bình thấp nhất. Cấu hình được giữ nguyên khi chấm 15 ca kiểm thử và 4 ca chuẩn chung.</p>
-<div class="stats"><div><strong>15/15</strong>ca kiểm thử đạt</div><div><strong>4/4</strong>ca chuẩn chung đạt</div><div><strong>78,6%</strong>giảm sai số chuyển động của con quay so với bộ lọc cũ trên 15 ca kiểm thử</div></div>
-<p>Cả ba bộ lọc đều đạt 15/15 ca kiểm thử. Sai số chuyển động trung bình của con quay là <b>0,2375 °/s</b> với lọc thích nghi, 1,1093 °/s với lọc theo động cơ và 1,1094 °/s với lọc chuẩn.</p>
-<details><summary>29 ca bay đến từ đâu?</summary><p>Bốn ca chuẩn chung do UAV-IMU-COMMON 1.0.0 sinh ra. Nhóm 1C dùng chính bốn bản ghi này để thêm rung khung và dao động tắt dần, chia hai ca chỉnh tham số và hai ca kiểm thử.</p>
-<p>Nhóm 1A cung cấp 16 ca về mất hoặc trễ tín hiệu tốc độ động cơ và cộng hưởng thay đổi tần số. Mỗi loại có bốn ca chỉnh tham số và bốn ca đánh giá. Năm ca trong gói của 1B đều dành cho kiểm thử, kể cả ca sai lệch động cơ.</p></details>
-<p class="formula">Xét con quay trên từng ca. Độ trễ tối đa 3 ms khi đo được và mức rung không cao hơn lọc chuẩn. <a href="#metrics">Xem cách chấm ↑</a></p>
-<div class="panel inset"><div class="tools"><label>Tập dữ liệu<select id="split"><option value="test">Kiểm thử · 15</option><option value="common">Chuẩn chung · 4</option><option value="tune">Chỉnh tham số · 10</option><option value="all">Tất cả · 29</option></select></label><label>Phương pháp<select id="method"><option value="motion_fir">Lọc thích nghi</option><option value="rls100">Lọc theo động cơ</option><option value="B1">Lọc chuẩn</option><option value="B0">Không lọc</option></select></label><label>Cảm biến<select id="measure"><option value="gyro">Con quay</option><option value="acc">Gia tốc kế</option></select></label><button class="btn" id="download">Tải bảng CSV ↓</button></div>
-<p id="summary" aria-live="polite"></p><div class="scroll" tabindex="0"><table><thead><tr><th>Ca bay</th><th>Đánh giá</th><th>Độ trễ (ms)</th><th>Rung còn lại (dB)</th><th>Rung chuẩn (dB)</th><th>Sai số chuyển động</th><th>Độ lệch (X / Y / Z)</th></tr></thead><tbody id="rows"></tbody></table></div>
-<p class="note">Dấu — ở độ trễ nghĩa là chuyển động dưới ngưỡng. Kết quả 0 ms là điểm tối ưu tại biên tìm kiếm. Chọn một ca bên dưới để xem giải thích.</p>
-<label>So sánh độ trễ và rung còn lại theo ca<select id="case"></select></label>
-<p class="formula" id="verdict" aria-live="polite"></p><canvas id="trade" height="265" role="img" aria-label="So sánh độ trễ và mức rung của bốn phương pháp"></canvas><p id="tradeNote" class="note"></p></div>
-<h3>Điều còn phải cải thiện</h3><p>Ở ca bay thẳng chuẩn chung, sai số chuyển động tăng từ 0,1144 với bộ lọc cũ lên 0,1456 °/s với bộ lọc mới. Khi biết chính xác tốc độ động cơ, bộ lọc cũ triệt rung tuần hoàn tốt hơn. Bộ lọc mới còn giữ lại độ lệch tĩnh. Có thể thử hiệu chuẩn khi bay treo và chỉ dùng tốc độ động cơ khi tín hiệu đủ tin cậy.</p>
-<p>Ca khó nhất trong tập kiểm thử là <b>1B · Bay hỗn hợp mạnh</b> với sai số chuyển động của con quay 0,6663 °/s. Nhiễu 20–450 Hz chồng lên dải chuyển động có thể giải thích một phần sai số này. Cần thử riêng từng nguồn nhiễu để xác nhận.</p>
+<div class="eyebrow">05 &nbsp; / &nbsp; KẾT QUẢ · MOTION_FIR</div>
+<div id="overall"></div>
+<div class="jump">
+<a href="#metrics">Cách chấm</a><a href="#explore">Tra cứu từng ca</a>
+<a href="#team1A">1A</a><a href="#team1B">1B</a><a href="#team1C">1C</a>
+<a href="#limits">Hạn chế và đề xuất</a><a href="#conclusion">Kết luận</a>
+</div>
+<h3 id="explore">Tra cứu từng ca</h3>
+<div class="panel inset"><div class="tools"><label>Tập dữ liệu<select id="split"></select></label><label>Phương pháp<select id="method"><option value="motion_fir">FIR · Lọc thích nghi</option><option value="rls100">RLS · Lọc theo động cơ</option><option value="B1">B1 · Lọc chuẩn</option><option value="B0">B0 · Không lọc</option></select></label><label>Cảm biến<select id="measure"><option value="gyro">Con quay</option><option value="acc">Gia tốc kế</option></select></label><button class="btn" id="download">Tải bảng CSV ↓</button></div>
+
+<p id="summary" aria-live="polite"></p>
+<div class="scroll" tabindex="0"><table><thead><tr><th>Ca bay</th><th>Kết quả</th><th>M2 (ms)</th><th>M3 (dB)</th><th>M3 B1 (dB)</th><th>M1</th><th>M0 (X / Y / Z)</th></tr></thead><tbody id="rows"></tbody></table></div>
+<p class="note">Dấu — nghĩa là M2 không áp dụng vì chuyển động quá nhỏ. M2 = 0 ms là nghiệm tại biên dưới của khoảng tìm kiếm 0–20 ms. Bộ lọc vẫn có thể gây trễ ở một số tần số.</p>
+<label>Chọn ca để xem đồ thị<select id="case"></select></label>
+<p class="formula" id="verdict" aria-live="polite"></p>
+<canvas id="trade" height="265" role="img" aria-label="M2–M3 · FIR, RLS, B0, B1"></canvas><p id="tradeNote" class="note"></p>
+<div class="tools">
+<label>Trục<select id="traceAxis"><option>X</option><option>Y</option><option>Z</option></select></label>
+<div class="toggle"><button id="traceTime" aria-pressed="true">Thời gian</button><button id="traceFreq" aria-pressed="false">PSD</button></div>
+<a href="#lab" id="openLab">Mở trong phòng thực nghiệm ↑</a>
+</div>
+<p id="traceKey"></p><canvas id="trace" role="img" aria-label="Tín hiệu theo ca"></canvas><p id="traceRead" class="note"></p>
+</div>
+<div id="analysis"></div>
 </section>
 </div></main><footer><div class="wrap">DSP Lab · Nhóm 1C &nbsp; / &nbsp; Dữ liệu mô phỏng theo <a href="https://github.com/tktran05/UAV-IMU-COMMON">UAV-IMU-COMMON 1.0.0</a><a href="#top">Đầu trang ↑</a></div></footer>
 </body></html>

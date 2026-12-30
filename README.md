@@ -6,7 +6,7 @@ Nhóm mô phỏng rung khung UAV và dao động tắt dần, sau đó dùng ba 
 
 - [Data Generator · Frame và Ringdown](src/data_generator/README.md)
 - [Algorithm · FIR thích nghi ba nhánh](src/algorithm/README.md)
-- [Báo cáo 29 ca và bảng điểm M0–M3](reports/cross_test.md)
+- [Bảng điểm M0–M3 của 29 ca kiểm thử](artifacts/cross_test/cross_test_1C_29.csv)
 - [Giao thức đánh giá 0.2.4](docs/shared-evaluation.md)
 
 ## Website và GitHub Pages
@@ -15,7 +15,7 @@ Mở [index.html](index.html) trong trình duyệt để xem offline cùng thư 
 
 Trong **Settings → Pages → Build and deployment → Source**, chọn **GitHub Actions** một lần. [Workflow Pages](.github/workflows/pages.yml) chạy khi push vào `main`. Để chạy lại, vào **Actions → Deploy DSP Lab to GitHub Pages → Run workflow** và chọn `main`. Xem URL đã triển khai ở job `deploy`.
 
-Pages chỉ nhận `index.html`, `index-en.html`, CSS, JavaScript, dữ liệu hiển thị và hình UAV. Thay đổi Python không tự tái sinh `web/data.js`. Nếu repo công khai, mọi file commit vẫn đọc được trên GitHub, kể cả các file không triển khai lên Pages. Giữ riêng các bản ghi NPZ, ZIP trao đổi và thông tin xác thực.
+Pages chỉ nhận `index.html`, `index-en.html`, CSS, JavaScript, dữ liệu hiển thị và hình UAV. Từ gốc repo, chạy `python -m src.evaluator.web_results` để tái tạo `web/scores.js` và các đồ thị trong `web/signals/`. Cần dữ liệu và manifest 1A ở `tmp/cross/1A/`, `adv.zip`, COMMON, Frame và Ringdown. Script kiểm tra cấu hình đã khóa và điểm CSV, chấm RLS với RPM gốc rồi xuất cửa sổ một giây và PSD toàn bản ghi. Nếu repo công khai, mọi file commit vẫn đọc được trên GitHub, kể cả các file không triển khai lên Pages. Giữ riêng các bản ghi NPZ, ZIP trao đổi và thông tin xác thực.
 
 ## Getting started
 
